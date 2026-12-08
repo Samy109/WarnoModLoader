@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define WML_API_VERSION 7u
+#define WML_API_VERSION 8u
 
 #ifdef __cplusplus
 #define WML_EXPORT extern "C" __declspec(dllexport)
@@ -107,6 +107,17 @@ typedef struct WmlMissionType {
     int (*update)(void* mission, void* user);      /* return 0 to end the mission */
     void* user;
 } WmlMissionType;
+
+/* A unit as the computer's side of the game knows it (api_version >= 8). */
+typedef struct WmlUnit {
+    uint32_t id;
+    uint16_t owner;          /* player number */
+    uint16_t relation;       /* to the player asked about: see WML_ENEMY */
+    int seen;                /* non-zero if that player can see it now */
+    float x, y, z;           /* map position */
+    float health;            /* 1 untouched .. 0, or -1 if unknown */
+} WmlUnit;
+#define WML_ENEMY 2
 
 typedef struct WmlApi {
     uint32_t struct_size;   /* sizeof(WmlApi) of the running loader */
@@ -206,6 +217,12 @@ typedef struct WmlApi {
      * order number (see wml::Order). Queued like cancel_mission. */
     void (*order_units)(const uint32_t* unit_ids, uint32_t count, int order,
                         float x, float y, float z);
+
+    /* ---- api_version >= 8: where units are. AI thread only; tested game build only.
+     * `viewer` is the computer player asking (its Engine().Player()). */
+    int (*unit_info)(uint32_t unit_id, uint16_t viewer, WmlUnit* out);
+    /* Writes every unit, up to `room`; returns how many were written. */
+    uint32_t (*list_units)(uint16_t viewer, WmlUnit* out, uint32_t room);
 } WmlApi;
 
 typedef int (*WmlModInitFn)(const WmlApi* api);

@@ -536,6 +536,60 @@ void OrderUnits(const uint32_t* unit_ids, uint32_t count, int order, float x, fl
         g_pending.emplace_back(new Orders{{unit_ids, unit_ids + count}, order, {x, y, z}});
 }
 
+// ---- where units are ----------------------------------------------------------
+// The AI's world holds one array per unit property, all indexed by unit number.
+// These offsets are those of the tested build, so other builds report nothing.
+namespace {
+struct World {
+    const uint8_t* shared = nullptr;     // the owner object: relations between players
+    const uint8_t* world = nullptr;
+};
+bool FindWorld(World& out) {
+    static wml::UnitHealthSource source;
+    static const bool found = wml::FindUnitHealth(source);
+    if (!found || !g_api || g_api->game_build() != wml::ai::kGameBuild) return false;
+    out.shared = Read<const uint8_t*>(source.world_owner, 0, nullptr);
+    out.world = Read<const uint8_t*>(out.shared, 0x30, nullptr);
+    return out.world != nullptr;
+}
+bool Describe(const World& w, uint32_t id, uint16_t viewer, WmlUnit& out) {
+    const uint32_t index = id & 0x3FFFFFFF;
+    if (id == 0xFFFFFFFF || index >= Read<uint32_t>(w.world, 0x338, 0) || viewer >= 64) return false;
+    const uint8_t* positions = Read<const uint8_t*>(w.world, 0x1A0, nullptr);
+    const uint8_t* owners = Read<const uint8_t*>(w.world, 0x1D0, nullptr);
+    const uint8_t* sight = Read<const uint8_t*>(w.world, 0x230, nullptr);
+    float p[3];
+    if (!positions || !owners || !g_api->safe_read(positions + index * 12ull, p, sizeof p))
+        return false;
+    out = WmlUnit{id, Read<uint16_t>(owners, index * 4ull, 0xFFFF), 0, 0, p[0], p[1], p[2], -1};
+    if (out.owner >= 64 || !(p[0] == p[0] && p[1] == p[1])) return false;
+    const uint8_t* relations = Read<const uint8_t*>(w.shared, 0x168, nullptr);
+    const uint8_t* row = Read<const uint8_t*>(relations, viewer * 0x18ull, nullptr);
+    out.relation = static_cast<uint16_t>(Read<int>(row, out.owner * 4ull, 0));
+    const uint8_t* seen_by = Read<const uint8_t*>(sight, index * 0x18ull, nullptr);
+    out.seen = Read<int>(seen_by, viewer * 4ull, 0) > 0;
+    float damage = 0, most = 0;
+    if (UnitHealth(id, &damage, &most)) out.health = 1 - damage / most;
+    return true;
+}
+}  // namespace
+
+int UnitInfo(uint32_t unit_id, uint16_t viewer, WmlUnit* out) {
+    World w;
+    return out && FindWorld(w) && Describe(w, unit_id, viewer, *out);
+}
+
+uint32_t ListUnits(uint16_t viewer, WmlUnit* out, uint32_t room) {
+    World w;
+    if (!out || !FindWorld(w)) return 0;
+    const uint32_t* ids = Read<const uint32_t*>(w.world, 0x358, nullptr);
+    const uint32_t count = Read<uint32_t>(w.world, 0x360, 0);
+    uint32_t written = 0;
+    for (uint32_t i = 0; ids && i < count && i < 8192 && written < room; ++i)
+        if (Describe(w, Read<uint32_t>(ids, i * 4ull, 0xFFFFFFFF), viewer, out[written])) ++written;
+    return written;
+}
+
 void RunDeferred() {
     std::vector<Action> now;
     {

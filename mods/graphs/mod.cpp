@@ -134,6 +134,21 @@ float MissionHealth(void* mission) {
     return read ? total / read : -1;
 }
 
+bool TargetOf(void* mission, float& x, float& y) {
+    const auto it = g_targets.find(mission);
+    if (it == g_targets.end() || it->second.id != Peek<uint32_t>(mission, 0x20)) return false;
+    x = it->second.x, y = it->second.y;
+    return true;
+}
+
+uint32_t ViewerOf(void* mission) { return Peek<uint16_t>(Peek<void*>(mission, 0x18), 0x10); }
+
+double Enemies(void* mission, double radius, bool at_target) {
+    float x, y;
+    if (!(at_target ? TargetOf(mission, x, y) : wml::mission_center(g_api, mission, x, y))) return 0;
+    return wml::enemies_near(g_api, ViewerOf(mission), x, y, static_cast<float>(radius));
+}
+
 // ---- events ------------------------------------------------------------------
 struct Actions : graph::Host {
     const Binding& binding;
@@ -150,6 +165,14 @@ struct Actions : graph::Host {
         if (!mission) return;
         const wml::Mission m(mission);
         wml::create_mission(g_api, wml::ai::Engine(m.Engine()).Brain(), m.Descriptor());
+    }
+    void OrderNearestEnemy(int order, double radius) override {
+        float x, y;
+        WmlUnit enemy;
+        if (!mission || !order || !wml::mission_center(g_api, mission, x, y) ||
+            !wml::enemies_near(g_api, ViewerOf(mission), x, y, static_cast<float>(radius), &enemy))
+            return;
+        wml::order_mission(g_api, mission, static_cast<wml::Order>(order), enemy.x, enemy.y);
     }
     void OrderUnits(int order, double offset_x, double offset_y) override {
         if (!mission || !order) return;
@@ -185,6 +208,11 @@ void OnEvent(const WmlEvent* event, void* user) {
         facts.units = Peek<uint32_t>(object, 0x78);
         facts.player = Peek<uint16_t>(Peek<void*>(object, 0x18), 0x10);
         facts.mission_health = MissionHealth(object);
+        float tx, ty, cx, cy;
+        if (TargetOf(object, tx, ty) && wml::mission_center(g_api, object, cx, cy))
+            facts.mission_distance = wml::distance(cx, cy, tx, ty);
+        facts.enemies = Enemies;
+        facts.enemies_context = object;
         outputs[next++].text = facts.mission_type;
         outputs[next++].number = facts.units;
         outputs[next++].text = facts.state;
@@ -324,7 +352,9 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
     bool orders = false;
     for (const auto& loaded : g_graphs)
         for (const auto& node : loaded->graph.nodes)
-            orders = orders || node.second.spec->id == "order_units";
+            orders = orders || node.second.spec->id == "order_units" ||
+                     node.second.spec->id == "mission_distance" ||
+                     node.second.spec->id == "enemies_at_target";
     if (orders && !api->watch("Mission_GetLocation", WML_AFTER, OnLocation, nullptr)) return 0;
     if (!g_graphs.empty() && !api->watch("Engine_Init", WML_BEFORE, OnMatchStart, nullptr)) return 0;
     return 1;

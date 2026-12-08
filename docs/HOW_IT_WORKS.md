@@ -55,6 +55,6 @@ scanner, the visibility pass and the queued damage events.
 - Most hooks have run in a test skirmish; [WHICH_HOOK.md](WHICH_HOOK.md) lists call counts.
 - The scoring inside corridors, the front line and the threat grid is not documented.
 - Unit objects are mostly not documented, so most gameplay hooks do not tell you which unit is
-  involved. What can be read is a unit's health by id; not its position or type. The computer's units can be
+  involved. What can be read is a unit's health, position, owner and who can see it; not its type. The computer's units can be
   given orders, which is what [custom missions](CUSTOM_MISSIONS.md) are built on.
 - The shared decision layer passes offline tests but has not run in a match yet.

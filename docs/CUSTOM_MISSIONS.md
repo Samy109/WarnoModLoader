@@ -108,9 +108,76 @@ is the game's business: an order a unit cannot carry out does nothing.
 Map positions run to about two million in each direction on the maps seen so far. `pincer`'s
 default `spread` is 30000.
 
+## Seeing the battlefield
+
+`wml::unit_info(api, id, viewer, unit)` gives a unit's position, owner, health, relation to the
+asking computer player and whether that player can see it. `viewer` is the mission's player,
+`wml::ai::Engine(wml::Mission(mission).Engine()).Player()`.
+
+| Helper | Gives |
+|---|---|
+| `wml::mission_center(api, mission, x, y)` | the middle of a mission's units |
+| `wml::enemies_near(api, viewer, x, y, radius, &nearest)` | visible enemies around a point, and the closest |
+| `wml::distance(ax, ay, bx, by)` | between two points |
+| `api->list_units(viewer, units, room)` | every unit |
+
+Check `seen` before acting on an enemy: the position of an unseen one is still reported, and
+using it makes the AI cheat. Call these from AI hooks only. They work on the tested game build.
+
+> **New:** positions and sight have not yet been checked in a match.
+
+An attack that pulls back when outnumbered:
+
+```cpp
+#include <windows.h>
+#include <wml/wml.hpp>
+
+#include <map>
+
+static const WmlApi* g_api;
+struct Home {
+    float x, y;
+};
+static std::map<void*, Home> g_home;
+static ULONGLONG g_last;
+
+static void Start(void* mission, void*) {
+    Home h;
+    if (wml::mission_center(g_api, mission, h.x, h.y)) g_home[mission] = h;
+}
+
+static int Update(void* mission, void*) {
+    const wml::Mission m(mission);
+    if (!m.UnitCount()) return 0;
+    float x, y;
+    if (GetTickCount64() - g_last < 15000 || !wml::mission_center(g_api, mission, x, y)) return 1;
+    g_last = GetTickCount64();
+
+    const uint32_t me = wml::ai::Engine(m.Engine()).Player();
+    WmlUnit nearest;
+    const uint32_t enemies = wml::enemies_near(g_api, me, x, y, 80000, &nearest);
+    if (!enemies) return 1;
+    if (enemies > m.UnitCount() && g_home.count(mission))
+        wml::order_mission(g_api, mission, wml::Order::QuickMove, g_home[mission].x,
+                           g_home[mission].y);
+    else
+        wml::order_mission(g_api, mission, wml::Order::MoveAndAttack, nearest.x, nearest.y);
+    return 1;
+}
+
+WML_EXPORT int WmlModInit(const WmlApi* api) {
+    g_api = api;
+    WmlMissionType careful{};
+    careful.host = "Attack";
+    careful.start = Start;
+    careful.update = Update;
+    return wml::custom_mission(api, careful);
+}
+```
+
 ## Limits
 
-- Units' own positions cannot be read, so you cannot tell when they have arrived: use time.
+- Unit type is not readable: you cannot tell a tank from infantry.
 - Orders that need a target unit (follow, supply a unit) have no target parameter yet.
 - Only the computer's units can be ordered, by the ids missions hold.
 - One mod's mission type claims a given mission; the first registered wins.

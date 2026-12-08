@@ -4,6 +4,7 @@
 //
 // Pass plain functions or captureless lambdas with a leading '+'.
 #pragma once
+#include <cmath>
 #include <type_traits>
 #include <utility>
 
@@ -256,6 +257,46 @@ inline bool read_order(const WmlApi* api, const void* message, OrderSeen& out) {
 // Fill in and register inside WmlModInit. See docs/CUSTOM_MISSIONS.md.
 inline bool custom_mission(const WmlApi* api, const WmlMissionType& type) {
     return api->api_version >= 7 && api->custom_mission(&type);
+}
+
+// ---- positions --------------------------------------------------------------------
+inline bool unit_info(const WmlApi* api, uint32_t id, uint32_t viewer, WmlUnit& out) {
+    return api->api_version >= 8 && api->unit_info(id, static_cast<uint16_t>(viewer), &out);
+}
+inline float distance(float ax, float ay, float bx, float by) {
+    return std::sqrt((ax - bx) * (ax - bx) + (ay - by) * (ay - by));
+}
+// The middle of a mission's units. False if none can be read.
+inline bool mission_center(const WmlApi* api, void* mission, float& x, float& y) {
+    const Mission m(mission);
+    const uint32_t viewer = ai::Engine(m.Engine()).Player();
+    float sx = 0, sy = 0;
+    int read = 0;
+    for (uint32_t i = 0; i < m.UnitCount() && i < 512; ++i) {
+        WmlUnit u;
+        if (unit_info(api, mission_unit(api, mission, i), viewer, u)) sx += u.x, sy += u.y, ++read;
+    }
+    if (!read) return false;
+    x = sx / read, y = sy / read;
+    return true;
+}
+// Enemy units this computer player can see within `radius` of a point. Returns how
+// many there are; `nearest` (optional) gets the closest.
+inline uint32_t enemies_near(const WmlApi* api, uint32_t viewer, float x, float y, float radius,
+                             WmlUnit* nearest = nullptr) {
+    if (api->api_version < 8) return 0;
+    static thread_local WmlUnit all[2048];
+    const uint32_t n = api->list_units(static_cast<uint16_t>(viewer), all, 2048);
+    uint32_t count = 0;
+    float best = radius;
+    for (uint32_t i = 0; i < n; ++i) {
+        if (all[i].relation != WML_ENEMY || !all[i].seen) continue;
+        const float d = distance(x, y, all[i].x, all[i].y);
+        if (d > radius) continue;
+        ++count;
+        if (nearest && d <= best) best = d, *nearest = all[i];
+    }
+    return count;
 }
 
 // ---- starting a mission ---------------------------------------------------------

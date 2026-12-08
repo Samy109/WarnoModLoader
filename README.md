@@ -3,7 +3,8 @@
 Code mods for [WARNO](https://store.steampowered.com/app/1611600/WARNO/): change how the game's
 AI actually decides, not only the NDF settings it reads.
 
-- **[Custom missions](docs/CUSTOM_MISSIONS.md)**: your own behaviour for the computer's units (new)
+- **[Custom missions](docs/CUSTOM_MISSIONS.md)**: your own behaviour for the computer's units, with
+  unit positions and sight (new)
 - **84 named, typed hooks** on the strategic AI and core gameplay
 - **Signature-free hooks** for anything else: any class method, or almost any function
 - A loader that needs no changes to game files and removes cleanly
@@ -15,7 +16,8 @@ AI actually decides, not only the NDF settings it reads.
 
 > **Status: early.** 76 of the 84 named hooks have run in a solo skirmish, as have unit health,
 > starting a mission, the two unit appear/gone hooks, unit orders and custom missions (one match).
-> Running is not the same as being fully understood. The signature-free hooks have not run in a
+> Unit positions and sight are new and unchecked in a match. Running is not the same as being fully
+> understood. The signature-free hooks have not run in a
 > match.
 > Windows, 64-bit. Tested on WARNO build `1794999472`.
 

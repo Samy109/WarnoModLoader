@@ -51,12 +51,15 @@ are reset at the start of each match.
   mission's target plus the offset. Put a `cooldown` before it: repeating an order restarts it.
 - `mission_health` is the average health of the mission's units (-1 if unknown).
 - `repeat_mission` starts one more like it.
+- `mission_distance` is how far the units are from the target; `enemies_near` and
+  `enemies_at_target` count enemies the computer can see within a radius.
+- `order_nearest_enemy` sends the units at the closest visible enemy.
 
 Orders: `Move`, `QuickMove`, `SmartMove`, `Reverse`, `Stop`, `MoveAndAttack`,
 `FastMoveAndAttack`, `SmartMoveAndAttack`, `Attack`, `ShootOnPosition`, `ShootOnPositionSmoke`,
 `ShootDefensiveSmoke`, `AssaultDistrict`, `EnterDistrict`, `UnloadAtPosition`.
 
-These nodes are experimental: the underlying functions have had one test match in C++, and the
+These nodes are experimental: ordering has had one test match in C++; positions, sight and the
 nodes themselves none. Splitting units into groups still needs a [C++ mod](CUSTOM_MISSIONS.md).
 
 ## File format

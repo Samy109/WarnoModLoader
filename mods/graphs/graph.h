@@ -133,6 +133,9 @@ inline std::vector<Spec> BuildSpecs() {
     value("game_lane", T::Number, {}, kGameLane);
     value("effect_type", T::Text, {}, kEffectType);
     value("mission_health", T::Number, {}, kState);
+    value("mission_distance", T::Number, {}, kState);
+    value("enemies_near", T::Number, {{"radius", T::Number}}, kState);
+    value("enemies_at_target", T::Number, {{"radius", T::Number}}, kState);
     value("match_seconds", T::Number);
     value("chance", T::Bool, {{"percent", T::Number}});
     value("random_number", T::Number, {{"low", T::Number}, {"high", T::Number}});
@@ -175,6 +178,7 @@ inline std::vector<Spec> BuildSpecs() {
     step("log_text", Kind::Action, {{"text", T::Text}}, {"then"});
     step("cancel_mission", Kind::Action, {}, {"then"}, kState);
     step("repeat_mission", Kind::Action, {}, {"then"}, kState);
+    step("order_nearest_enemy", Kind::Action, {{"radius", T::Number}}, {"then"}, kState);
     step("order_units", Kind::Action, {{"offset_x", T::Number}, {"offset_y", T::Number}}, {"then"},
          kState);
     // rules
@@ -321,6 +325,10 @@ struct Facts {
     double game_lane = 0;
     const char* effect_type = "";
     double mission_health = -1;             // 0..1, or -1 if unknown
+    double mission_distance = -1;           // to its target, or -1 if unknown
+    // Visible enemies within a radius of the mission's units or of its target.
+    double (*enemies)(void* context, double radius, bool at_target) = nullptr;
+    void* enemies_context = nullptr;
     double match_seconds = 0;
     double (*random_percent)() = nullptr;   // 0 <= x < 100
     const Value* outputs = nullptr;         // the firing event's data outputs
@@ -332,6 +340,7 @@ struct Host {
     virtual void Log(const std::string& line) = 0;
     virtual void CancelMission() = 0;
     virtual void RepeatMission() {}
+    virtual void OrderNearestEnemy(int /*order*/, double /*radius*/) {}
     virtual void OrderUnits(int /*order*/, double /*offset_x*/, double /*offset_y*/) {}
     virtual ~Host() = default;
 };
@@ -544,7 +553,8 @@ inline bool Parse(const std::string& source, Graph& graph, std::string& error) {
             error = where + ": give the variable a name";
             return false;
         }
-        if (node.spec->id == "order_units" && !OrderNumber(node.param("order"))) {
+        if ((node.spec->id == "order_units" || node.spec->id == "order_nearest_enemy") &&
+            !OrderNumber(node.param("order"))) {
             error = "node " + std::to_string(node.id) + ": unknown order '" + node.param("order") + "'";
             return false;
         }
@@ -611,6 +621,9 @@ inline Value Evaluate(const Node& node, int output, const Facts& facts) {
     else if (id == "game_lane") out.number = facts.game_lane;
     else if (id == "effect_type") out.text = facts.effect_type;
     else if (id == "mission_health") out.number = facts.mission_health;
+    else if (id == "mission_distance") out.number = facts.mission_distance;
+    else if (id == "enemies_near" || id == "enemies_at_target")
+        out.number = facts.enemies ? facts.enemies(facts.enemies_context, n(0), id == "enemies_at_target") : 0;
     else if (id == "match_seconds") out.number = facts.match_seconds;
     else if (id == "chance") out.flag = facts.random_percent && facts.random_percent() < n(0);
     else if (id == "random_number") {
@@ -684,6 +697,8 @@ inline void Execute(const Node& node, const Facts& facts, Host& host, int& budge
         else if (id == "log_text") host.Log(node.param("message") + " " + Read(node, 0, facts).text);
         else if (id == "cancel_mission") host.CancelMission();
         else if (id == "repeat_mission") host.RepeatMission();
+        else if (id == "order_nearest_enemy")
+            host.OrderNearestEnemy(OrderNumber(node.param("order")), Read(node, 0, facts).number);
         else if (id == "order_units")
             host.OrderUnits(OrderNumber(node.param("order")), Read(node, 0, facts).number,
                             Read(node, 1, facts).number);

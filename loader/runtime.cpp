@@ -211,6 +211,8 @@ const WmlApi g_api = {
     bindings::CreateMission,
     CustomMission,
     bindings::OrderUnits,
+    bindings::UnitInfo,
+    bindings::ListUnits,
 };
 
 // Separate function because __try cannot share a frame with C++ destructors.

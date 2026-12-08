@@ -27,6 +27,8 @@ bool AddMissionType(const WmlMissionType& type);
 void ResetMissionTypes();
 void OrderUnits(const uint32_t* unit_ids, uint32_t count, int order, float x, float y, float z);
 int UnitHealth(uint32_t unit_id, float* damage, float* max_damage);
+int UnitInfo(uint32_t unit_id, uint16_t viewer, WmlUnit* out);
+uint32_t ListUnits(uint16_t viewer, WmlUnit* out, uint32_t room);
 void RunDeferred();
 
 // ---- the decision code, exposed so it can be tested with stand-ins ----------

@@ -33,6 +33,7 @@ captureless lambdas with a leading `+`.
 | `wml::block_phase_change` | `bool(const Info&)` | |
 | `wml::block_unit_effect` | `bool(const Info&)` | affects every unit |
 | `wml::choose_corridor` | `uint32_t(const Info&, uint32_t current)` | one mod only |
+| `wml::unit_info`, `wml::mission_center`, `wml::enemies_near`, `wml::distance` | | [positions and sight](CUSTOM_MISSIONS.md#seeing-the-battlefield) |
 | `wml::custom_mission` | | register a [mission of your own](CUSTOM_MISSIONS.md) |
 | `wml::order_units`, `wml::order_mission` | | give the computer's units orders |
 | `wml::read_order` | | what an order seen on `Order_Queue` says |
@@ -66,7 +67,7 @@ object's class name.
 
 | Member | Does |
 |---|---|
-| `struct_size`, `api_version` | of the running loader; this release is version 7 |
+| `struct_size`, `api_version` | of the running loader; this release is version 8 |
 | `log(level, format, ...)` | write to `wml.log`; levels `WML_DEBUG`, `WML_INFO`, `WML_WARN`, `WML_ERROR` |
 | `config_int(section, key, fallback)` | read a number from `wml.ini` |
 | `config_string(section, key, fallback, out, size)` | read text |
@@ -82,6 +83,7 @@ object's class name.
 | `create_mission(brain, descriptor)` | start a mission safely |
 | `custom_mission(&type)` | register a mission type of your own |
 | `order_units(ids, count, order, x, y, z)` | order the computer's units |
+| `unit_info(id, viewer, &unit)`, `list_units(viewer, units, room)` | position, owner, relation, sight, health |
 | `hook_vslot(class, offset, slot, detour, &original)` | raw hook on a class method |
 | `hook_function(rva, detour, &original)` | raw hook on a function |
 | `observe_function`, `observe_vslot`, `observe_matching` | [hooks without a signature](HOOK_ANYTHING.md) |
