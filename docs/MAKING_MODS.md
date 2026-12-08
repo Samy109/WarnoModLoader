@@ -161,9 +161,7 @@ crashes, set `[your_mod] enabled=0` and start again; `uninstall.ps1` removes the
 
 ## 9. Sharing your mod
 
-Share the source, or the DLL, and say which game version you tested it on. Players put the DLL in
-`<WARNO>\wml\mods\`. The loader and its headers are GPL-3.0, so a mod built against them and
-distributed must be GPL-compatible. Never include the game's files.
+See [Sharing mods](SHARING_MODS.md): what to put in the zip, and how players install it.
 
 ## 10. Multiplayer
 
