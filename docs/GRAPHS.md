@@ -54,6 +54,9 @@ are reset at the start of each match.
 - `mission_distance` is how far the units are from the target; `enemies_near` and
   `enemies_at_target` count enemies the computer can see within a radius.
 - `order_nearest_enemy` sends the units at the closest visible enemy.
+- `units_of_kind`, `enemies_of_kind` and `order_kind` work by kind (setting `kind=`): `Infantry`,
+  `Armoured`, `Vehicle`, `Helicopter`, `Plane`, `Supply`, `Command`. Kinds are new and unchecked in
+  a match.
 
 Orders: `Move`, `QuickMove`, `SmartMove`, `Reverse`, `Stop`, `MoveAndAttack`,
 `FastMoveAndAttack`, `SmartMoveAndAttack`, `Attack`, `ShootOnPosition`, `ShootOnPositionSmoke`,

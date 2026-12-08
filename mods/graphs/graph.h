@@ -134,6 +134,8 @@ inline std::vector<Spec> BuildSpecs() {
     value("effect_type", T::Text, {}, kEffectType);
     value("mission_health", T::Number, {}, kState);
     value("mission_distance", T::Number, {}, kState);
+    value("units_of_kind", T::Number, {}, kState);
+    value("enemies_of_kind", T::Number, {{"radius", T::Number}}, kState);
     value("enemies_near", T::Number, {{"radius", T::Number}}, kState);
     value("enemies_at_target", T::Number, {{"radius", T::Number}}, kState);
     value("match_seconds", T::Number);
@@ -179,6 +181,8 @@ inline std::vector<Spec> BuildSpecs() {
     step("cancel_mission", Kind::Action, {}, {"then"}, kState);
     step("repeat_mission", Kind::Action, {}, {"then"}, kState);
     step("order_nearest_enemy", Kind::Action, {{"radius", T::Number}}, {"then"}, kState);
+    step("order_kind", Kind::Action, {{"offset_x", T::Number}, {"offset_y", T::Number}}, {"then"},
+         kState);
     step("order_units", Kind::Action, {{"offset_x", T::Number}, {"offset_y", T::Number}}, {"then"},
          kState);
     // rules
@@ -329,6 +333,8 @@ struct Facts {
     // Visible enemies within a radius of the mission's units or of its target.
     double (*enemies)(void* context, double radius, bool at_target) = nullptr;
     void* enemies_context = nullptr;
+    // Mission units of a kind (radius < 0), or visible enemies of a kind near them.
+    double (*of_kind)(void* context, int kind, double radius) = nullptr;
     double match_seconds = 0;
     double (*random_percent)() = nullptr;   // 0 <= x < 100
     const Value* outputs = nullptr;         // the firing event's data outputs
@@ -341,6 +347,7 @@ struct Host {
     virtual void CancelMission() = 0;
     virtual void RepeatMission() {}
     virtual void OrderNearestEnemy(int /*order*/, double /*radius*/) {}
+    virtual void OrderKind(int /*order*/, int /*kind*/, double /*offset_x*/, double /*offset_y*/) {}
     virtual void OrderUnits(int /*order*/, double /*offset_x*/, double /*offset_y*/) {}
     virtual ~Host() = default;
 };
@@ -356,6 +363,15 @@ inline int OrderNumber(const std::string& name) {
     for (const auto& order : orders)
         if (name == order.first) return order.second;
     return 0;
+}
+
+// Unit kinds a graph can name. -1 = no such kind.
+inline int KindNumber(const std::string& name) {
+    static const char* const kinds[] = {"Plane", "Helicopter", "Infantry", "Supply", "Command",
+                                        "Armoured", "Vehicle"};
+    for (int i = 0; i < 7; ++i)
+        if (name == kinds[i]) return i;
+    return -1;
 }
 
 // ---- reading ------------------------------------------------------------------
@@ -553,7 +569,13 @@ inline bool Parse(const std::string& source, Graph& graph, std::string& error) {
             error = where + ": give the variable a name";
             return false;
         }
-        if ((node.spec->id == "order_units" || node.spec->id == "order_nearest_enemy") &&
+        if ((node.spec->id == "units_of_kind" || node.spec->id == "enemies_of_kind" ||
+             node.spec->id == "order_kind") && KindNumber(node.param("kind")) < 0) {
+            error = "node " + std::to_string(node.id) + ": unknown unit kind \"" + node.param("kind") + "\"";
+            return false;
+        }
+        if ((node.spec->id == "order_units" || node.spec->id == "order_nearest_enemy" ||
+             node.spec->id == "order_kind") &&
             !OrderNumber(node.param("order"))) {
             error = "node " + std::to_string(node.id) + ": unknown order '" + node.param("order") + "'";
             return false;
@@ -622,6 +644,10 @@ inline Value Evaluate(const Node& node, int output, const Facts& facts) {
     else if (id == "effect_type") out.text = facts.effect_type;
     else if (id == "mission_health") out.number = facts.mission_health;
     else if (id == "mission_distance") out.number = facts.mission_distance;
+    else if (id == "units_of_kind" || id == "enemies_of_kind")
+        out.number = facts.of_kind ? facts.of_kind(facts.enemies_context, KindNumber(node.param("kind")),
+                                                   id == "units_of_kind" ? -1 : n(0))
+                                   : 0;
     else if (id == "enemies_near" || id == "enemies_at_target")
         out.number = facts.enemies ? facts.enemies(facts.enemies_context, n(0), id == "enemies_at_target") : 0;
     else if (id == "match_seconds") out.number = facts.match_seconds;
@@ -697,6 +723,9 @@ inline void Execute(const Node& node, const Facts& facts, Host& host, int& budge
         else if (id == "log_text") host.Log(node.param("message") + " " + Read(node, 0, facts).text);
         else if (id == "cancel_mission") host.CancelMission();
         else if (id == "repeat_mission") host.RepeatMission();
+        else if (id == "order_kind")
+            host.OrderKind(OrderNumber(node.param("order")), KindNumber(node.param("kind")),
+                           Read(node, 0, facts).number, Read(node, 1, facts).number);
         else if (id == "order_nearest_enemy")
             host.OrderNearestEnemy(OrderNumber(node.param("order")), Read(node, 0, facts).number);
         else if (id == "order_units")

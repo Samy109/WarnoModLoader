@@ -149,6 +149,32 @@ double Enemies(void* mission, double radius, bool at_target) {
     return wml::enemies_near(g_api, ViewerOf(mission), x, y, static_cast<float>(radius));
 }
 
+bool IsKind(uint32_t id, int kind) {
+    WmlKind k;
+    if (!wml::unit_kind(g_api, id, k)) return false;
+    static const uint32_t flags[] = {WML_PLANE, WML_HELICOPTER, WML_INFANTRY, WML_SUPPLY, WML_COMMAND};
+    if (kind < 5) return (k.flags & flags[kind]) != 0;
+    if (k.flags & (WML_PLANE | WML_HELICOPTER | WML_INFANTRY | WML_SUPPLY | WML_COMMAND)) return false;
+    return (k.armour >= 2) == (kind == 5);          // armoured, or other vehicle
+}
+
+double OfKind(void* mission, int kind, double radius) {
+    double count = 0;
+    if (radius < 0) {
+        for (uint32_t i = 0; i < wml::Mission(mission).UnitCount() && i < 128; ++i)
+            count += IsKind(wml::mission_unit(g_api, mission, i), kind);
+        return count;
+    }
+    float x, y;
+    if (!wml::mission_center(g_api, mission, x, y)) return 0;
+    static WmlUnit all[2048];
+    const uint32_t n = g_api->list_units(static_cast<uint16_t>(ViewerOf(mission)), all, 2048);
+    for (uint32_t i = 0; i < n; ++i)
+        if (all[i].relation == WML_ENEMY && all[i].seen && wml::distance(x, y, all[i].x, all[i].y) <= radius)
+            count += IsKind(all[i].id, kind);
+    return count;
+}
+
 // ---- events ------------------------------------------------------------------
 struct Actions : graph::Host {
     const Binding& binding;
@@ -173,6 +199,18 @@ struct Actions : graph::Host {
             !wml::enemies_near(g_api, ViewerOf(mission), x, y, static_cast<float>(radius), &enemy))
             return;
         wml::order_mission(g_api, mission, static_cast<wml::Order>(order), enemy.x, enemy.y);
+    }
+    void OrderKind(int order, int kind, double offset_x, double offset_y) override {
+        float x, y;
+        if (!mission || !order || !TargetOf(mission, x, y)) return;
+        std::vector<uint32_t> ids;
+        for (uint32_t i = 0; i < wml::Mission(mission).UnitCount() && i < 128; ++i) {
+            const uint32_t id = wml::mission_unit(g_api, mission, i);
+            if (IsKind(id, kind)) ids.push_back(id);
+        }
+        if (!ids.empty())
+            wml::order_units(g_api, ids.data(), static_cast<uint32_t>(ids.size()), static_cast<wml::Order>(order),
+                             static_cast<float>(x + offset_x), static_cast<float>(y + offset_y));
     }
     void OrderUnits(int order, double offset_x, double offset_y) override {
         if (!mission || !order) return;
@@ -212,6 +250,7 @@ void OnEvent(const WmlEvent* event, void* user) {
         if (TargetOf(object, tx, ty) && wml::mission_center(g_api, object, cx, cy))
             facts.mission_distance = wml::distance(cx, cy, tx, ty);
         facts.enemies = Enemies;
+        facts.of_kind = OfKind;
         facts.enemies_context = object;
         outputs[next++].text = facts.mission_type;
         outputs[next++].number = facts.units;
@@ -354,7 +393,7 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
         for (const auto& node : loaded->graph.nodes)
             orders = orders || node.second.spec->id == "order_units" ||
                      node.second.spec->id == "mission_distance" ||
-                     node.second.spec->id == "enemies_at_target";
+                     node.second.spec->id == "enemies_at_target" || node.second.spec->id == "order_kind";
     if (orders && !api->watch("Mission_GetLocation", WML_AFTER, OnLocation, nullptr)) return 0;
     if (!g_graphs.empty() && !api->watch("Engine_Init", WML_BEFORE, OnMatchStart, nullptr)) return 0;
     return 1;
