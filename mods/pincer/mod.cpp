@@ -1,6 +1,6 @@
-// A mission type of our own: "pincer". It takes over the computer's objective attacks once they
+// A mission type of our own: "pincer". It takes over the computer's attacks once they
 // have their units, sends half to each side of the target, then closes in. Off by default.
-// Written up in docs/CUSTOM_MISSIONS.md. New: not yet proven in a match.
+// Written up in docs/CUSTOM_MISSIONS.md. Experimental.
 #include <windows.h>
 
 #include <map>
@@ -33,7 +33,15 @@ void OnLocation(float*, void* mission, float* out_xy, uint64_t, uint64_t) {
 int Claim(void* mission, void*) {
     const wml::Mission m(mission);
     const auto it = g_targets.find(mission);
-    return it != g_targets.end() && it->second.id == m.Id() && m.UnitCount() >= 2;
+    const bool known = it != g_targets.end() && it->second.id == m.Id();
+    if (known && m.UnitCount()) return 1;
+    static int said;
+    if (said < 10) {
+        ++said;
+        g_api->log(WML_INFO, "pincer: left an attack to the game (%s, %u units)",
+                   known ? "target known" : "no target known", m.UnitCount());
+    }
+    return 0;
 }
 
 void Start(void* mission, void*) {
@@ -80,7 +88,7 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
     g_total_ms = 1000 * api->config_int("pincer", "mission_seconds", 240);
 
     WmlMissionType pincer{};
-    pincer.host = "ObjectiveAttack";
+    pincer.host = "Attack";                 // corridor and objective attacks
     pincer.claim = Claim;
     pincer.start = Start;
     pincer.update = Update;

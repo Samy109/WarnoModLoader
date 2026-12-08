@@ -2,9 +2,9 @@
 
 Write a mission with its own behaviour: your code decides where the units go and what they do.
 
-> **Experimental.** In a skirmish, a mission was claimed and its orders issued, and the first
-> version then crashed the game while carrying them out. Orders are now sent the way the computer
-> player sends its own; **that fix has not been confirmed in a match yet.** Read `wml.log`.
+> **Experimental.** In a skirmish, the `pincer` example took over six attacks, sent its orders
+> repeatedly and blocked the computer's own, with no crash. How well units follow the orders has
+> only been lightly observed, and one match is little testing. Read `wml.log`.
 
 ## How it works
 
@@ -105,7 +105,8 @@ is the game's business: an order a unit cannot carry out does nothing.
 | `watch_after<hooks::Mission_GetLocation>` | where a mission is heading (x, y) |
 | `watch<hooks::Order_Queue>` with `wml::read_order` | where an order message points (the computer's own and yours do not appear here) |
 
-Map positions run to about two million in each direction on the maps seen so far.
+Map positions run to about two million in each direction on the maps seen so far. `pincer`'s
+default `spread` is 30000.
 
 ## Limits
 

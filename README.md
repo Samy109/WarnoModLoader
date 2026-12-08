@@ -14,9 +14,9 @@ AI actually decides, not only the NDF settings it reads.
 - Example mods, a starter template and offline tests
 
 > **Status: early.** 76 of the 84 named hooks have run in a solo skirmish, as have unit health,
-> starting a mission and the two unit appear/gone hooks. Unit orders (and so custom missions)
-> crashed the game in their first version; the fix is not yet confirmed in a match. Running is not
-> the same as being fully understood. The signature-free hooks have not run in a match.
+> starting a mission, the two unit appear/gone hooks, unit orders and custom missions (one match).
+> Running is not the same as being fully understood. The signature-free hooks have not run in a
+> match.
 > Windows, 64-bit. Tested on WARNO build `1794999472`.
 
 ## Download and play
