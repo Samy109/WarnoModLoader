@@ -1,0 +1,13 @@
+# Build output
+build/
+dist/
+
+# The game's own files: never commit these
+*.exe
+*.dll
+*.dmp
+*.gpr
+*.rep/
+
+*.log
+__pycache__/
