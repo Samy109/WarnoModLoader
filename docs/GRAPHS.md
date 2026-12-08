@@ -43,6 +43,11 @@ of times a second: put `every_nth` or `cooldown` first.
 Data nodes (facts, constants, maths, conditions, variables) feed both. Variables
 are reset at the start of each match.
 
+## What graphs cannot do
+
+[Custom missions](CUSTOM_MISSIONS.md), unit orders, unit health and starting missions need a C++
+mod.
+
 ## File format
 
 UTF-8, one statement per line:

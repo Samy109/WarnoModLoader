@@ -18,6 +18,10 @@ These cannot collide with other mods ([how](COMPATIBILITY.md)). Reach for the ho
 | Change damage | `wml::adjust_damage` |
 | Block a buff or penalty | `wml::block_unit_effect` |
 | Abort a mission | `wml::cancel_mission` |
+| Run a mission your own way | `wml::custom_mission` ([guide](CUSTOM_MISSIONS.md)) |
+| Order the computer's units | `wml::order_units`, `wml::order_mission` |
+| Start another mission | `wml::create_mission` |
+| Read a unit's health | `wml::unit_health` |
 | Observe anything below | `wml::watch`, `wml::watch_after` |
 
 ## By goal

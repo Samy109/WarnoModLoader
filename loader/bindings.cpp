@@ -636,7 +636,6 @@ int Install(const WmlApi* api, const Limits& limits, bool any_mod_loaded) {
                                reinterpret_cast<void**>(&g_ai_order))) {
             PlaceFamily<h::Mission_Launch, CustomLaunch>();
             PlaceFamily<h::Mission_UpdateRunning, CustomRunning>();
-            Place<h::Engine_Init>(EngineInit, &g_engine_init);
         } else {
             api->log(WML_ERROR, "custom missions are not available on this game version");
             ++g_failed;
@@ -660,7 +659,7 @@ int Install(const WmlApi* api, const Limits& limits, bool any_mod_loaded) {
         PlaceFamily<h::UnitEffect_Apply, ApplyFamily>();
         PlaceFamily<h::UnitEffect_Remove, RemoveFamily>();
     }
-    if (any_mod_loaded && g_types.empty())   // marks new matches (placed above otherwise)
+    if (any_mod_loaded)      // marks new matches, for held missions, lanes, claims and the queue
         Place<h::Engine_Init>(EngineInit, &g_engine_init);
 
     // Global_Update is also the safe point for deferred actions.

@@ -67,6 +67,10 @@ You never call the game yourself, so your mod cannot break another mod's. See
 | `wml::block_unit_effect` | `(const Info&)` | true to block |
 | `wml::choose_corridor` | `(const Info&, uint32_t current)` | the lane to use |
 
+Beyond these questions, a mod can act: run [its own missions](CUSTOM_MISSIONS.md) and order
+their units (`custom_mission`, `order_mission`), start or cancel missions (`create_mission`,
+`cancel_mission`) and read unit health (`unit_health`).
+
 `Info` has `player`, `subject_class` (empty for the very frequent ones), `subject`, `context`
 and `extra`. Any of the [84 named hooks](WHICH_HOOK.md) can be watched.
 

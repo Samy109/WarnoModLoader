@@ -15,6 +15,7 @@ int g_flank_ms, g_total_ms;
 
 struct Target {
     float x, y;
+    uint32_t id;            // mission id: a later mission can reuse the same address
 };
 std::map<void*, Target> g_targets;          // learned from the game
 struct State {
@@ -26,11 +27,13 @@ std::map<void*, State> g_running;
 void OnLocation(float*, void* mission, float* out_xy, uint64_t, uint64_t) {
     float xy[2];
     if (out_xy && g_api->safe_read(out_xy, xy, sizeof xy) && (xy[0] || xy[1]))
-        g_targets[mission] = {xy[0], xy[1]};
+        g_targets[mission] = {xy[0], xy[1], wml::Mission(mission).Id()};
 }
 
 int Claim(void* mission, void*) {
-    return g_targets.count(mission) && wml::Mission(mission).UnitCount() >= 2;
+    const wml::Mission m(mission);
+    const auto it = g_targets.find(mission);
+    return it != g_targets.end() && it->second.id == m.Id() && m.UnitCount() >= 2;
 }
 
 void Start(void* mission, void*) {

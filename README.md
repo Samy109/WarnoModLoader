@@ -13,7 +13,7 @@ AI actually decides, not only the NDF settings it reads.
 - Nothing extra to install, and most game updates need no rebuild
 - Example mods, a starter template and offline tests
 
-> **Status: early.** 76 of the 84 named hooks have run in a solo skirmish; unit health, starting missions and the two
+> **Status: early.** 76 of the 84 named hooks have run in a solo skirmish; custom missions, unit orders, unit health, starting missions and the two
 > unit appear/gone hooks are new and have not run in a match. Running is not the
 > same as being fully understood, and no behaviour-changing mod has been play-tested yet. The
 > signature-free hooks pass offline tests but have not run in a match.

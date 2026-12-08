@@ -30,6 +30,10 @@ Each decision allows exactly one of these.
 | unit effect | veto | the matching removal is skipped too, so the pair stays consistent |
 | corridor | replace | only lanes the game itself has used, or none |
 
+[Custom missions](CUSTOM_MISSIONS.md) follow the replace rule per mission: the first registered
+type that claims one keeps it, and load order decides which is first. `create_mission` is limited
+to 50 per match.
+
 `max_extra_missions` and `max_hold` are in `[loader]` in `wml.ini`.
 
 ## Load order

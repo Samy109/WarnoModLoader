@@ -6,7 +6,7 @@
 |---|---|
 | `loader/` | the loader: start-up, multiplayer guard, hooking, the shared decision layer |
 | `include/wml/` | headers mods build against |
-| `mods/` | included mods; `mods/graphs` runs node graphs |
+| `mods/` | included mods; `mods/graphs` runs node graphs, `mods/pincer` is the custom mission example |
 | `templates/` | starting point for a new mod |
 | `tests/` | offline tests and a stand-in program for the start-up test |
 | `tools/` | Python scripts that generate headers and docs |

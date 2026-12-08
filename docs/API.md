@@ -86,8 +86,9 @@ object's class name.
 | `hook_function(rva, detour, &original)` | raw hook on a function |
 | `observe_function`, `observe_vslot`, `observe_matching` | [hooks without a signature](HOOK_ANYTHING.md) |
 
-Hooking and registering work only inside `WmlModInit`. Logging, configuration, reading, `defer`
-and `cancel_mission` work afterwards too.
+Hooking and registering (including `custom_mission`) work only inside `WmlModInit`. Logging,
+configuration, reading, `defer`, `cancel_mission`, `create_mission` and `order_units` work
+afterwards too.
 
 ## Raw typed hooks
 
