@@ -3,23 +3,21 @@
 Code mods for [WARNO](https://store.steampowered.com/app/1611600/WARNO/): change how the game's
 AI actually decides, not only the NDF settings it reads.
 
-- **[Custom missions](docs/CUSTOM_MISSIONS.md)**: your own behaviour for the computer's units, with
-  unit positions and sight (new)
-- **84 named, typed hooks** on the strategic AI and core gameplay
-- **Signature-free hooks** for anything else: any class method, or almost any function
-- A loader that needs no changes to game files and removes cleanly
-- **Mods without code**: [node graphs](docs/GRAPHS.md), with a visual editor in
+- **[Custom missions](docs/CUSTOM_MISSIONS.md)**: run the computer's units with your own code
+- **See the battlefield**: unit positions, owners, health, and which enemies the computer can see
+- **Act on it**: order units, start or cancel missions, hold launches, change damage and routes
+- **84 named, typed hooks** on the strategic AI and core gameplay, plus hooks without a signature
+  for any class method or almost any function
+- **Mods without code**: [node graphs](docs/GRAPHS.md), built visually in
   [WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod)
 - **Mods that don't collide**: the loader calls the game and combines what each mod asks for
-- Nothing extra to install, and most game updates need no rebuild
-- Example mods, a starter template and offline tests
+- No game files are changed, and the loader removes cleanly
 
-> **Status: early.** 76 of the 84 named hooks have run in a solo skirmish, as have unit health,
-> starting a mission, the two unit appear/gone hooks, unit orders and custom missions (one match).
-> Unit positions and sight have had one match. Running is not the same as being fully
-> understood. The signature-free hooks have not run in a
-> match.
-> Windows, 64-bit. Tested on WARNO build `1794999472`.
+> **Status: early.** Windows, 64-bit, single player. Tested on WARNO build `1794999472`.
+> Run in a skirmish: 76 of the 84 named hooks, custom missions and unit orders, unit health and
+> positions, and starting a mission. Each has had little testing. The signature-free hooks have not
+> run in a match. After a WARNO update most hooks are found again on their own; unit positions work
+> only on the tested build.
 
 ## Download and play
 
@@ -29,7 +27,7 @@ covers every step.
 
 ## Build from source
 
-Needs Visual Studio with **Desktop development with C++**.
+Only needed to write C++ mods or change the loader. Needs Visual Studio with **Desktop development with C++**.
 
 ```powershell
 git clone https://github.com/Samy109/WarnoModLoader
