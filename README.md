@@ -3,7 +3,7 @@
 Code mods for [WARNO](https://store.steampowered.com/app/1611600/WARNO/): change how the game's
 AI actually decides, not only the NDF settings it reads.
 
-- **82 named, typed hooks** on the strategic AI and core gameplay
+- **84 named, typed hooks** on the strategic AI and core gameplay
 - **Signature-free hooks** for anything else: any class method, or almost any function
 - A loader that needs no changes to game files and removes cleanly
 - **Mods without code**: [node graphs](docs/GRAPHS.md), with a visual editor in
@@ -12,7 +12,8 @@ AI actually decides, not only the NDF settings it reads.
 - Nothing extra to install, and most game updates need no rebuild
 - Example mods, a starter template and offline tests
 
-> **Status: early.** 76 of the 82 named hooks have run in a solo skirmish. Running is not the
+> **Status: early.** 76 of the 84 named hooks have run in a solo skirmish; unit health, starting missions and the two
+> unit appear/gone hooks are new and have not run in a match. Running is not the
 > same as being fully understood, and no behaviour-changing mod has been play-tested yet. The
 > signature-free hooks pass offline tests but have not run in a match.
 > Windows, 64-bit. Tested on WARNO build `1794999472`.

@@ -68,7 +68,7 @@ You never call the game yourself, so your mod cannot break another mod's. See
 | `wml::choose_corridor` | `(const Info&, uint32_t current)` | the lane to use |
 
 `Info` has `player`, `subject_class` (empty for the very frequent ones), `subject`, `context`
-and `extra`. Any of the [82 named hooks](WHICH_HOOK.md) can be watched.
+and `extra`. Any of the [84 named hooks](WHICH_HOOK.md) can be watched.
 
 ## 4. Recipes
 

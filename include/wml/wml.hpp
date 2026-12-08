@@ -164,4 +164,50 @@ inline void cancel_mission(const WmlApi* api, void* mission, const char* reason)
     if (api->api_version >= 5) api->cancel_mission(mission, reason);
 }
 
+// ---- units ----------------------------------------------------------------------
+// Health from 1 (untouched) down to 0, or -1 if the unit cannot be read.
+inline float unit_health(const WmlApi* api, uint32_t unit_id) {
+    float damage = 0, most = 0;
+    if (api->api_version < 6 || !api->unit_health(unit_id, &damage, &most)) return -1;
+    const float left = 1 - damage / most;
+    return left > 0 ? left : 0;
+}
+
+// The id of a mission's unit, or 0xFFFFFFFF.
+inline uint32_t mission_unit(const WmlApi* api, void* mission, uint32_t index) {
+    const Mission m(mission);
+    uint32_t id = 0xFFFFFFFFu;
+    if (index < m.UnitCount()) api->safe_read(m.UnitIds() + index, &id, sizeof id);
+    return id;
+}
+
+// Entities that appeared or went, in a watcher of hooks::Entities_Appeared or
+// Entities_Gone. These are 64-bit handles for anything the game shows, not the
+// 32-bit unit ids above. Returns how many were written to `out`.
+namespace detail {
+inline uint32_t Handles(const WmlApi* api, const void* message, size_t array, size_t stride,
+                        uint64_t* out, uint32_t room) {
+    const uint8_t* base = static_cast<const uint8_t*>(message);
+    const uint8_t* items = nullptr;
+    uint32_t count = 0, written = 0;
+    if (!api->safe_read(base + array, &items, sizeof items) ||
+        !api->safe_read(base + array + 8, &count, sizeof count) || count > 100000)
+        return 0;
+    for (uint32_t i = 0; i < count && written < room; ++i)
+        if (api->safe_read(items + i * stride, &out[written], sizeof out[0])) ++written;
+    return written;
+}
+}  // namespace detail
+inline uint32_t appeared(const WmlApi* api, const void* message, uint64_t* out, uint32_t room) {
+    return detail::Handles(api, message, 0x38, 0x18, out, room);
+}
+inline uint32_t gone(const WmlApi* api, const void* message, uint64_t* out, uint32_t room) {
+    return detail::Handles(api, message, 0x30, 0x08, out, room);
+}
+
+// ---- starting a mission ---------------------------------------------------------
+inline void create_mission(const WmlApi* api, void* brain, void* descriptor) {
+    if (api->api_version >= 6) api->create_mission(brain, descriptor);
+}
+
 }  // namespace wml

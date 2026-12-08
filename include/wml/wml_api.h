@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define WML_API_VERSION 5u
+#define WML_API_VERSION 6u
 
 #ifdef __cplusplus
 #define WML_EXPORT extern "C" __declspec(dllexport)
@@ -176,6 +176,16 @@ typedef struct WmlApi {
      * walking its own lists. */
     void (*defer)(void (*fn)(void* user), void* user);
     void (*cancel_mission)(void* mission, const char* reason);
+
+    /* ---- api_version >= 6 ----
+     * Health of a unit the computer knows about, by the 32-bit id missions and
+     * Brain_OnUnitsRemoved use. Writes damage taken and the most it can take.
+     * Returns 0 if there is no such unit or this game version cannot be read. */
+    int (*unit_health)(uint32_t unit_id, float* damage, float* max_damage);
+    /* Have a computer player start a mission of a descriptor taken from its own
+     * strategy (a mission's Descriptor(), or one a generator hook passed you).
+     * Queued like cancel_mission, and limited to 50 per match. */
+    void (*create_mission)(void* brain, void* descriptor);
 } WmlApi;
 
 typedef int (*WmlModInitFn)(const WmlApi* api);

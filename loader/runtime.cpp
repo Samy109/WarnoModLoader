@@ -203,6 +203,8 @@ const WmlApi g_api = {
     Watch,
     bindings::Defer,
     bindings::CancelMission,
+    bindings::UnitHealth,
+    bindings::CreateMission,
 };
 
 // Separate function because __try cannot share a frame with C++ destructors.

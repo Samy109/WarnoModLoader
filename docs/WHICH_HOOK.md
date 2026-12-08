@@ -176,6 +176,8 @@ These cannot collide with other mods ([how](COMPATIBILITY.md)). Reach for the ho
 | `District_UnitEntered` | function | You react to units entering towns. | - | 39 |
 | `District_UnitLeft` | function | You react to units leaving towns. | - | 34 |
 | `Sim_Tick` | virtual | You need an every-tick callback in any battle, with or without AI. | This is the simulation thread: keep it short. | 3,162 |
+| `Entities_Appeared` | virtual | You need to know when something new shows up in the match. | Display side. Includes more than units. | not yet run |
+| `Entities_Gone` | virtual | You need to know when units are destroyed. | Display side. Includes more than units; for the computer's own losses prefer Brain_OnUnitsRemoved. | not yet run |
 
 ### Brain
 

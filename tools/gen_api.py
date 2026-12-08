@@ -255,6 +255,12 @@ VIRTUALS += [
      "Skip the original to block it. Pass a3 through unchanged."),
     ("Effects", "UnitEffect_Remove", 10, "uint64_t", [(V, "unit")], "effects", SURE,
      "The effect is taken off again. If you block Apply, block this too."),
+    ("World", "Entities_Appeared", 4, "void", [], "entities", LIKELY,
+     "New entities (units and other things the game shows) are handed to the display. Read them "
+     "with wml::appeared. Runs on the display side: watch only, and call nothing in the AI."),
+    ("World", "Entities_Gone", 4, "void", [], "entities", LIKELY,
+     "Entities are removed from the display: destroyed units among them. Read them with "
+     "wml::gone. Runs on the display side: watch only, and call nothing in the AI."),
 ]
 
 # Field offsets used by the accessor classes: (class, getter, offset, type, confidence, text)

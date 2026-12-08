@@ -4,7 +4,7 @@
 
 How sure the description is: **confirmed** = well established; **likely** = probably right, not proven; **tentative** = unproven. Check a hook with the tracer before relying on it. The method names are this project's own.
 
-**Live check:** 76 of these 82 hooks ran in a solo skirmish on this build. That confirms they are reached, not that every argument is understood. Not seen yet: `Income_RemoveModifier`, `Production_Complete`, `Production_Start`, `Vision_AddModifier`, `Vision_RemoveModifier`, `Weapons_SetEnabled`.
+**Live check:** 76 of these 84 hooks ran in a solo skirmish on this build. That confirms they are reached, not that every argument is understood. Not seen yet: `Entities_Appeared`, `Entities_Gone`, `Income_RemoveModifier`, `Production_Complete`, `Production_Start`, `Vision_AddModifier`, `Vision_RemoveModifier`, `Weapons_SetEnabled`.
 
 ## Function hooks
 
@@ -741,6 +741,32 @@ The effect is taken off again. If you block Apply, block this too.
 <details><summary>27 class(es)</summary>
 
 `TUnitEffectAddFatigueDescriptor`, `TUnitEffectBonusExperienceLevelDescriptor`, `TUnitEffectBonusHitRollECMDescriptor`, `TUnitEffectBonusPrecisionWhenTargetedDescriptor`, `TUnitEffectChangeTeamDescriptor`, `TUnitEffectIncreaseChassisRotationSpeedDescriptor`, `TUnitEffectIncreaseConcealmentBonusDescriptor`, `TUnitEffectIncreaseDamageTakenDescriptor`, `TUnitEffectIncreaseDangerousnessDescriptor`, `TUnitEffectIncreaseDispersionDescriptor`, `TUnitEffectIncreaseInfluenceValueDescriptor`, `TUnitEffectIncreaseInfluenceValueMinDescriptor`, `TUnitEffectIncreaseOpticalStrengthDescriptor`, `TUnitEffectIncreaseSpecializedDetectionDescriptor`, `TUnitEffectIncreaseSpeedDescriptor`, `TUnitEffectIncreaseTurretRotationSpeedDescriptor`, `TUnitEffectIncreaseVisionDescriptor`, `TUnitEffectIncreaseWeaponMaxRangeIgnoreSmokeDescriptor`, `TUnitEffectMakeUnitVisibleDescriptor`, `TUnitEffectRaiseTagDescriptor`, `TUnitEffectRemoveFromUnitGroupsDescriptor`, `TUnitEffectRemoveUnitDescriptor`, `TUnitEffectReplaceArmorDescriptor`, `TUnitEffectSetSelectableDescriptor`, `TUnitEffectShowLabelIconDescriptor`, `TUnitEffectStopWithInertiaEffectDescriptor`, `TUnitEffectTransportSlotNumberModificationDescriptor`
+
+</details>
+
+### World
+
+#### `Entities_Appeared`
+
+`void (*)(void* self)` · slot 4 · likely
+
+New entities (units and other things the game shows) are handed to the display. Read them with wml::appeared. Runs on the display side: watch only, and call nothing in the AI.
+
+<details><summary>1 class(es)</summary>
+
+`TEntityModulesCreatedIATo3D`
+
+</details>
+
+#### `Entities_Gone`
+
+`void (*)(void* self)` · slot 4 · likely
+
+Entities are removed from the display: destroyed units among them. Read them with wml::gone. Runs on the display side: watch only, and call nothing in the AI.
+
+<details><summary>1 class(es)</summary>
+
+`TEntityModulesDestroyedIATo3D`
 
 </details>
 

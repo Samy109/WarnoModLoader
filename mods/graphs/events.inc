@@ -82,3 +82,5 @@
 {"Production_Complete", false, "", -1, true, {}, ""},
 {"UnitEffect_Apply", false, "", -1, true, {}, ""},
 {"UnitEffect_Remove", false, "", -1, true, {}, ""},
+{"Entities_Appeared", false, "", -1, true, {}, ""},
+{"Entities_Gone", false, "", -1, true, {}, ""},

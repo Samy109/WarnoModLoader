@@ -11,6 +11,7 @@
 #include <vector>
 
 #include "events.h"
+#include "image.h"
 
 namespace wml { namespace bindings {
 namespace {
@@ -41,6 +42,8 @@ struct Action {
 };
 std::vector<Action> g_queue;
 unsigned long long g_last_run = 0;   // when the queue was last emptied
+int g_created = 0;                   // missions mods have started this match
+constexpr int kMaxCreated = 50;
 
 template <class T>
 T Read(const void* base, size_t offset, T fallback) {
@@ -128,6 +131,7 @@ void ForgetMatch() {
         const unsigned long long now = GetTickCount64();
         if (now - g_last_run > 10000) {
             g_queue.clear();
+            g_created = 0;
             g_last_run = now;
         }
     }
@@ -271,6 +275,30 @@ void DoCancel(void* user) {
     delete c;
 }
 
+struct Create {
+    void* brain;
+    void* descriptor;
+};
+
+void DoCreate(void* user) {
+    const Create c = *static_cast<Create*>(user);
+    delete static_cast<Create*>(user);
+    char name[200];
+    if (!g_api->object_is_a(c.brain, "Eugen::IA::IAStrat::TStrategeIA_Common") ||
+        !std::strstr(wml::ai::ShortClass(g_api, c.descriptor, name, sizeof name),
+                     "MacroActionDescriptor")) {
+        g_api->log(WML_ERROR, "create_mission: not a computer player and a mission descriptor");
+        return;
+    }
+    // A mod that creates a mission whenever one is added would never stop.
+    if (g_created >= kMaxCreated) return;
+    if (++g_created == kMaxCreated)
+        g_api->log(WML_WARN, "create_mission: limit of %d reached for this match", kMaxCreated);
+    if (const uint32_t rva = wml::ai::Locate(g_api, h::Brain_AddMission::name,
+                                             h::Brain_AddMission::locator))
+        reinterpret_cast<h::Brain_AddMission::Fn>(g_api->rva_to_ptr(rva))(c.brain, c.descriptor);
+}
+
 void Run(const Action& action) {
     __try {
         action.fn(action.user);
@@ -285,6 +313,26 @@ void CancelMission(void* mission, const char* reason) {
     if (!brain) return;
     Defer(DoCancel, new Cancel{mission, brain, Read<uint32_t>(mission, 0x20, 0),
                                reason ? reason : "cancelled by a mod"});
+}
+
+void CreateMission(void* brain, void* descriptor) {
+    if (brain && descriptor) Defer(DoCreate, new Create{brain, descriptor});
+}
+
+int UnitHealth(uint32_t unit_id, float* damage, float* max_damage) {
+    static wml::UnitHealthSource source;
+    static const bool found = wml::FindUnitHealth(source);
+    const uint32_t index = unit_id & 0x3FFFFFFF;
+    if (!found || unit_id == 0xFFFFFFFF || index >= 0x100000) return 0;
+    const uint8_t* owner = Read<const uint8_t*>(source.world_owner, 0, nullptr);
+    const uint8_t* world = Read<const uint8_t*>(owner, 0x30, nullptr);
+    const uint8_t* records = Read<const uint8_t*>(world, source.records_offset, nullptr);
+    const float taken = Read<float>(records, index * 0x20 + 4, -1.0f);
+    const float most = Read<float>(records, index * 0x20 + 8, -1.0f);
+    if (!(most > 0 && most < 1e6f && taken >= 0 && taken <= most * 1.01f)) return 0;
+    if (damage) *damage = taken;
+    if (max_damage) *max_damage = most;
+    return 1;
 }
 
 void RunDeferred() {

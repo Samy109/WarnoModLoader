@@ -124,6 +124,98 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
 }
 ```
 
+## Units: health and losses
+
+Missions hold the ids of their units. `unit_health` is 1 for an untouched unit, towards 0 for a
+dying one, and -1 if it cannot be read. `Brain_OnUnitsRemoved` tells you which units a computer
+player has lost.
+
+```cpp
+#include <wml/wml.hpp>
+
+static const WmlApi* g_api;
+
+// Give up on a running attack whose units are badly hurt.
+static void Check(bool alive, void* mission) {
+    const wml::Mission m(mission);
+    if (!alive || m.State() != static_cast<int>(wml::ai::MissionState::Running)) return;
+    float total = 0;
+    int read = 0;
+    for (uint32_t i = 0; i < m.UnitCount(); ++i) {
+        const float health = wml::unit_health(g_api, wml::mission_unit(g_api, mission, i));
+        if (health >= 0) total += health, ++read;
+    }
+    if (read && total / read < 0.35f) wml::cancel_mission(g_api, mission, "too badly hurt");
+}
+
+static void OnLost(void*, wml::ai::IdList* units) {
+    if (units) g_api->log(WML_INFO, "a computer player lost %u unit(s)", units->count);
+}
+
+WML_EXPORT int WmlModInit(const WmlApi* api) {
+    g_api = api;
+    const bool health = wml::watch_after<wml::ai::hooks::Mission_RunStateMachine>(api, Check);
+    const bool lost = wml::watch<wml::ai::hooks::Brain_OnUnitsRemoved>(api, OnLost);
+    return health && lost;
+}
+```
+
+## Anything appearing or being destroyed
+
+For every player, not only the computer. These carry 64-bit handles of anything the game shows,
+so more than units, and they are a different kind of number from the unit ids above. They run on
+the display side: only read and record.
+
+```cpp
+#include <wml/wml.hpp>
+
+static const WmlApi* g_api;
+
+static void OnNew(void* message) {
+    uint64_t handles[64];
+    const uint32_t n = wml::appeared(g_api, message, handles, 64);
+    if (n) g_api->log(WML_DEBUG, "%u appeared", n);
+}
+
+static void OnGone(void* message) {
+    uint64_t handles[64];
+    const uint32_t n = wml::gone(g_api, message, handles, 64);
+    if (n) g_api->log(WML_DEBUG, "%u gone", n);
+}
+
+WML_EXPORT int WmlModInit(const WmlApi* api) {
+    g_api = api;
+    const bool a = wml::watch<wml::ai::hooks::Entities_Appeared>(api, OnNew);
+    const bool b = wml::watch<wml::ai::hooks::Entities_Gone>(api, OnGone);
+    return a && b;
+}
+```
+
+## Starting a mission yourself
+
+A mission is made from a descriptor in the player's strategy. Take one from a mission that
+already exists. The request is queued and limited to 50 per match.
+
+```cpp
+#include <wml/wml.hpp>
+
+static const WmlApi* g_api;
+
+// When an attack starts running, start a second one like it.
+static void OnLaunch(bool launched, void* mission) {
+    char name[200];
+    if (!launched || !std::strstr(wml::ai::ShortClass(g_api, mission, name, sizeof name), "Attack"))
+        return;
+    const wml::Mission m(mission);
+    wml::create_mission(g_api, wml::ai::Engine(m.Engine()).Brain(), m.Descriptor());
+}
+
+WML_EXPORT int WmlModInit(const WmlApi* api) {
+    g_api = api;
+    return wml::watch_after<wml::ai::hooks::Mission_Launch>(api, OnLaunch);
+}
+```
+
 ## Raw hooks on classes (unsafe)
 
 Only where the shared layer cannot do what you need: [why](COMPATIBILITY.md). Always call the

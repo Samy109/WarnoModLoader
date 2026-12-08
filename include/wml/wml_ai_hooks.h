@@ -1054,6 +1054,38 @@ struct UnitEffect_Remove {  // confirmed
         return sizes[i];
     }
 };
+struct Entities_Appeared {  // likely
+    using Fn = void (*)(void* self);
+    static constexpr uint32_t slot = 4;
+    static constexpr const char* name = "Entities_Appeared";
+    static constexpr int class_count = 1;
+    static const char* class_at(int i) {
+        static const char* const names[] = {
+            "Eugen::IA::TEntityModulesCreatedIATo3D",
+        };
+        return names[i];
+    }
+    static uint32_t size_at(int i) {
+        static const uint32_t sizes[] = {7};
+        return sizes[i];
+    }
+};
+struct Entities_Gone {  // likely
+    using Fn = void (*)(void* self);
+    static constexpr uint32_t slot = 4;
+    static constexpr const char* name = "Entities_Gone";
+    static constexpr int class_count = 1;
+    static const char* class_at(int i) {
+        static const char* const names[] = {
+            "Eugen::IA::TEntityModulesDestroyedIATo3D",
+        };
+        return names[i];
+    }
+    static uint32_t size_at(int i) {
+        static const uint32_t sizes[] = {7};
+        return sizes[i];
+    }
+};
 
 namespace helpers {  // used by CancelMission
 constexpr const char* String_Free = "sig:#0/2 55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 48 48 8D 6C 24 40 48 C7 45 00 FE FF FF FF 48 83 3D ?? ?? ?? ?? 00 74 23 48 89 C8 48 8B 09 48 85 C9";
@@ -1148,6 +1180,8 @@ constexpr const char* String_Make = "sig:55 56 57 53 48 83 EC 28 48 8D 6C 24 20 
     X(Production_Complete) \
     X(UnitEffect_Apply) \
     X(UnitEffect_Remove) \
+    X(Entities_Appeared) \
+    X(Entities_Gone) \
     /* end */
 
 // Read/write view over a game engine object.

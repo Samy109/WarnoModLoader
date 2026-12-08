@@ -44,6 +44,14 @@ size_t FunctionBytes(const void* p);
 // action manager class. nullptr if the code no longer looks as expected.
 const uint8_t* FindMultiplayerFlag();
 
+// Where the AI keeps each unit's damage: records[index], 32 bytes each, with the
+// damage taken at +4 and the maximum at +8. Both are read from the game's own code.
+struct UnitHealthSource {
+    const uint8_t* const* world_owner = nullptr;   // *world_owner + 0x30 is the world
+    uint32_t records_offset = 0;                   // world + this points to the records
+};
+bool FindUnitHealth(UnitHealthSource& out);
+
 // "Eugen::IA::TFoo" -> "TFoo@IA@Eugen@@"  (raw ".?AV..." names pass through).
 std::string MangleTail(const char* class_name);
 

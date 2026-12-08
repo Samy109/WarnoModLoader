@@ -405,7 +405,7 @@ static void GraphTests() {
     // Every named hook has an event node.
     size_t events = 0;
     for (const graph::Spec& spec : graph::Specs()) events += spec.kind == graph::Kind::Event;
-    CHECK(events == 82);
+    CHECK(events == 84);
     std::printf("graph language: %zu node types, %zu of them events\n", graph::Specs().size(), events);
 
     // Mistakes are refused with a reason, never run.
@@ -482,6 +482,12 @@ static void CheckMods(int count, char** paths) {
     CHECK(failed == 0);
 }
 
+static void UnitSourceCheck() {
+    wml::UnitHealthSource source;
+    CHECK(wml::FindUnitHealth(source));
+    CHECK(source.records_offset == 0x530);
+}
+
 int main(int argc, char** argv) {
     if (argc > 1 && std::strcmp(argv[1], "--graph") == 0)
         return CheckGraphFiles(argc - 2, argv + 2);
@@ -499,7 +505,8 @@ int main(int argc, char** argv) {
         if (game) {
             CHECK(wml::IndexImage(game));
             std::printf("game build %u, %zu classes\n", wml::ImageBuild(), wml::ClassCount());
-            const uint8_t* flag = wml::FindMultiplayerFlag();
+            UnitSourceCheck();
+    const uint8_t* flag = wml::FindMultiplayerFlag();
             CHECK(flag != nullptr);
             if (flag)
                 std::printf("multiplayer flag found at rva 0x%llx\n",

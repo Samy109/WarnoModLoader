@@ -1324,6 +1324,18 @@
     "Eugen::IA::?A0xD9B9EB::TUnitEffectTransportSlotNumberModificationDescriptor",
     12
    ]
+  ],
+  "Entities_Appeared": [
+   [
+    "Eugen::IA::TEntityModulesCreatedIATo3D",
+    7
+   ]
+  ],
+  "Entities_Gone": [
+   [
+    "Eugen::IA::TEntityModulesDestroyedIATo3D",
+    7
+   ]
   ]
  },
  "functions": {

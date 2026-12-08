@@ -5,6 +5,11 @@ LIVE: calls seen in one short test skirmish with four AI players.
 """
 
 USE = {
+    "Entities_Appeared": ("you need to know when something new shows up in the match.",
+                          "Display side. Includes more than units."),
+    "Entities_Gone": ("you need to know when units are destroyed.",
+                      "Display side. Includes more than units; for the computer's own losses "
+                      "prefer Brain_OnUnitsRemoved."),
     # ---- tick ----
     "Global_Update": ("you need one callback per AI tick, whatever the number of players.",
                       "Only runs while a strategic AI exists. For every battle tick use Sim_Tick."),

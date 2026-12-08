@@ -22,6 +22,8 @@ void ForEachInstalled(void (*visit)(const char* name, uint32_t rva));
 // Safe actions.
 void Defer(void (*fn)(void*), void* user);
 void CancelMission(void* mission, const char* reason);
+void CreateMission(void* brain, void* descriptor);
+int UnitHealth(uint32_t unit_id, float* damage, float* max_damage);
 void RunDeferred();
 
 // ---- the decision code, exposed so it can be tested with stand-ins ----------

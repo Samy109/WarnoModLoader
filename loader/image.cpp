@@ -304,6 +304,38 @@ const uint8_t* FindMultiplayerFlag() {
     return nullptr;
 }
 
+bool FindUnitHealth(UnitHealthSource& out) {
+    // The AI's "unit health" condition asks for the world, then for the record.
+    const Vtable* v = LookupAt("Eugen::IA::IAStrat::TCondition_UnitHealthStatus", 0);
+    if (!v || v->size < 6) return false;
+    const uint8_t* code = static_cast<const uint8_t*>(v->original[5]);
+    const size_t length = FunctionBytes(code);
+    UnitHealthSource found;
+    for (size_t i = 0; i + 5 <= length; ++i) {
+        if (code[i] != 0xE8) continue;
+        int32_t rel;
+        std::memcpy(&rel, code + i + 1, 4);
+        const uint8_t* target = code + i + 5 + rel;
+        if (target < g_text || target + 48 > g_text_end) continue;
+        for (size_t j = 0; j + 11 <= 48; ++j) {
+            // mov rax,[rip+X] ; mov rax,[rax+30h]
+            if (!found.world_owner && !std::memcmp(target + j, "\x48\x8B\x05", 3) &&
+                !std::memcmp(target + j + 7, "\x48\x8B\x40\x30", 4)) {
+                std::memcpy(&rel, target + j + 3, 4);
+                const uint8_t* global = target + j + 7 + rel;
+                if (global > g_base && global < g_base + g_size)
+                    found.world_owner = reinterpret_cast<const uint8_t* const*>(global);
+            }
+            // shl rax,5 ; add rax,[rsi+X]
+            if (!found.records_offset && !std::memcmp(target + j, "\x48\xC1\xE0\x05\x48\x03\x86", 7))
+                std::memcpy(&found.records_offset, target + j + 7, 4);
+        }
+    }
+    if (!found.world_owner || !found.records_offset || found.records_offset > 0x10000) return false;
+    out = found;
+    return true;
+}
+
 bool IsProtectedClass(const std::string& name) {
     static const char* const kWords[] = {
         "Steam",   "DLC",         "Dlc",         "Ownership",  "Entitlement", "License",
