@@ -6,6 +6,8 @@ AI actually decides, not only the NDF settings it reads.
 - **82 named, typed hooks** on the strategic AI and core gameplay
 - **Signature-free hooks** for anything else: any class method, or almost any function
 - A loader that needs no changes to game files and removes cleanly
+- **Mods without code**: [node graphs](docs/GRAPHS.md), with a visual editor in
+  [WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod)
 - **Mods that don't collide**: the loader calls the game and combines what each mod asks for
 - Nothing extra to install, and most game updates need no rebuild
 - Example mods, a starter template and offline tests
@@ -42,6 +44,7 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 | Read | For |
 |---|---|
 | [Making mods](docs/MAKING_MODS.md) | from nothing to a working mod, with recipes |
+| [Node graphs](docs/GRAPHS.md) | mods without writing code |
 | [How mods avoid colliding](docs/COMPATIBILITY.md) | watch, adjust, veto, replace, load order |
 | [Which hook should I use?](docs/WHICH_HOOK.md) | by goal, and when to use each hook |
 | [Hook reference](docs/HOOKS.md) | signatures, behaviour, confidence, object layouts |
@@ -58,6 +61,7 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 | `mission_log` | logs every AI mission and its states | no |
 | `tracer` | counts calls to every named hook (off by default) | no |
 | `probe` | counts calls to any classes you name in `wml.ini` (off by default) | no |
+| `graphs` | runs the [node graphs](docs/GRAPHS.md) in `wml\graphs` | only as your graphs say |
 | `example_ai` | more attacks; new attacks wait for units (off by default) | yes |
 
 ## Fair play

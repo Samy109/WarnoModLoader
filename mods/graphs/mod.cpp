@@ -1,0 +1,261 @@
+// The graph runner: turns every file in <game>\wml\graphs\*.wmlgraph into mod
+// behaviour at start-up. Rules use the shared decision layer and events only
+// watch, so graphs cannot collide with other mods or with each other.
+#include <windows.h>
+
+#include <atomic>
+#include <fstream>
+#include <memory>
+#include <random>
+
+#include <wml/wml.hpp>
+
+#include "graph.h"
+
+namespace {
+
+const WmlApi* g_api;
+
+struct Loaded {
+    graph::Graph graph;
+    graph::Memory memory;
+};
+std::vector<std::unique_ptr<Loaded>> g_graphs;
+
+struct Binding {                    // one rule or event node, registered once
+    Loaded* owner;
+    const graph::Node* node;
+};
+std::vector<std::unique_ptr<Binding>> g_bindings;
+std::atomic<unsigned long long> g_match_start{0};
+std::atomic<long> g_log_budget{20000};          // lines per match
+
+double RandomPercent() {
+    thread_local std::mt19937 engine{GetCurrentThreadId() ^ static_cast<unsigned>(GetTickCount64())};
+    return std::uniform_real_distribution<double>(0, 100)(engine);
+}
+
+graph::Facts BaseFacts(Binding& binding) {
+    graph::Facts facts;
+    const auto start = g_match_start.load();
+    facts.match_seconds = start ? (GetTickCount64() - start) / 1000.0 : 0;
+    facts.random_percent = RandomPercent;
+    facts.memory = &binding.owner->memory;
+    return facts;
+}
+
+template <class T>
+T Peek(const void* base, size_t offset) {
+    T value{};
+    if (base) g_api->safe_read(static_cast<const uint8_t*>(base) + offset, &value, sizeof value);
+    return value;
+}
+
+std::string TypeOf(const void* object) {
+    char name[200];
+    return graph::FriendlyType(wml::ai::ShortClass(g_api, object, name, sizeof name));
+}
+
+// ---- rules -------------------------------------------------------------------
+float Adjust(const WmlDecisionInfo* info, float value, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    graph::Facts facts = BaseFacts(binding);
+    facts.current = value;
+    std::string type;
+    if (info->subject_class) {
+        type = graph::FriendlyType(info->subject_class);
+        facts.mission_type = type.c_str();
+        facts.player = info->player;
+    }
+    return static_cast<float>(graph::Decide(*binding.node, facts).number);
+}
+
+int Veto(const WmlDecisionInfo* info, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    graph::Facts facts = BaseFacts(binding);
+    const std::string type = graph::FriendlyType(info->subject_class ? info->subject_class : "");
+    facts.mission_type = facts.effect_type = type.c_str();
+    facts.player = info->player;
+    facts.first_launch = info->extra != 0;
+    if (binding.node->spec->offers & graph::kUnits)
+        facts.units = Peek<uint32_t>(info->subject, 0x78);
+    return graph::Decide(*binding.node, facts).flag;
+}
+
+uint32_t Lane(const WmlDecisionInfo* info, uint32_t current, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    graph::Facts facts = BaseFacts(binding);
+    const std::string type = graph::FriendlyType(info->subject_class ? info->subject_class : "");
+    facts.mission_type = type.c_str();
+    facts.player = info->player;
+    facts.game_lane = current == 0xFFFFFFFFu ? -1 : current;
+    const double lane = graph::Decide(*binding.node, facts).number;
+    if (lane < 0) return 0xFFFFFFFFu;
+    return lane < 1e6 ? static_cast<uint32_t>(lane) : current;
+}
+
+// ---- events ------------------------------------------------------------------
+struct Actions : graph::Host {
+    const Binding& binding;
+    void* mission;
+    Actions(const Binding& b, void* m) : binding(b), mission(m) {}
+    void Log(const std::string& line) override {
+        if (g_log_budget-- > 0)
+            g_api->log(WML_INFO, "graph '%s': %s", binding.owner->graph.name.c_str(), line.c_str());
+    }
+    void CancelMission() override {
+        if (mission) wml::cancel_mission(g_api, mission, binding.owner->graph.name.c_str());
+    }
+};
+
+void OnEvent(const WmlEvent* event, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    const graph::EventDef& def = *binding.node->spec->event;
+    graph::Facts facts = BaseFacts(binding);
+    std::vector<graph::Value> outputs(binding.node->spec->outputs.size());
+    std::string mission_type, object_type, state;
+    size_t next = 0;
+
+    const std::string subject = def.subject;
+    void* object = def.subject_argument >= 0 && def.subject_argument < event->arg_count
+                       ? reinterpret_cast<void*>(event->args[def.subject_argument]) : nullptr;
+    void* mission = nullptr;
+    if (subject == "mission") {
+        mission = object;
+        mission_type = TypeOf(object);
+        state = wml::ai::StateName(Peek<int>(object, 0x8c));
+        facts.mission_type = mission_type.c_str();
+        facts.state = state.c_str();
+        facts.units = Peek<uint32_t>(object, 0x78);
+        facts.player = Peek<uint16_t>(Peek<void*>(object, 0x18), 0x10);
+        outputs[next++].text = facts.mission_type;
+        outputs[next++].number = facts.units;
+        outputs[next++].text = facts.state;
+        outputs[next++].number = facts.player;
+    } else if (subject == "brain" || subject == "engine") {
+        void* engine = subject == "brain" ? Peek<void*>(object, 0x08) : object;
+        void* brain = subject == "brain" ? object : Peek<void*>(object, 0x18);
+        facts.player = Peek<uint16_t>(engine, 0x10);
+        outputs[next++].number = facts.player;
+        outputs[next++].number = Peek<uint32_t>(brain, 0x80);
+    } else if (subject == "descriptor") {
+        mission_type = TypeOf(object);
+        facts.mission_type = mission_type.c_str();
+        outputs[next++].text = facts.mission_type;
+    }
+    if (def.is_virtual) {
+        object_type = graph::FriendlyType(event->class_name ? event->class_name : "");
+        outputs[next++].text = object_type.c_str();
+    }
+    for (const graph::Scalar& scalar : def.scalars) {
+        const uint64_t bits = event->args[scalar.argument];
+        double number;
+        if (scalar.type[0] == 'f') {
+            float f;
+            std::memcpy(&f, &bits, sizeof f);
+            number = f;
+        } else {
+            number = static_cast<int32_t>(bits);
+        }
+        outputs[next++].number = number;
+    }
+    if (*def.result) {
+        if (def.result[0] == 'b') outputs[next].flag = (event->result & 0xFF) != 0;
+        else if (def.result[0] == 'f') {
+            float f;
+            std::memcpy(&f, &event->result, sizeof f);
+            outputs[next].number = f;
+        } else {
+            outputs[next].number = static_cast<int32_t>(event->result);
+        }
+    }
+    facts.outputs = outputs.data();
+    Actions actions(binding, mission);
+    graph::Fire(*binding.node, facts, actions);
+}
+
+void OnMatchStart(const WmlEvent*, void*) {
+    // Engine_Init runs once per computer player; start afresh only for the first.
+    const auto now = GetTickCount64();
+    if (now - g_match_start.load() < 10000) return;
+    g_match_start = now;
+    g_log_budget = 20000;
+    for (auto& loaded : g_graphs) loaded->memory.Clear();
+}
+
+bool Register(Binding& binding) {
+    const graph::Spec& spec = *binding.node->spec;
+    if (spec.kind == graph::Kind::Event)
+        return g_api->watch(spec.event->hook, spec.event->after ? WML_AFTER : WML_BEFORE, OnEvent,
+                            &binding) != 0;
+    const std::string& id = spec.id;
+    if (id == "rule_mission_count") return g_api->adjust(WML_MISSION_COUNT, Adjust, &binding);
+    if (id == "rule_damage") return g_api->adjust(WML_DAMAGE, Adjust, &binding);
+    if (id == "rule_danger") return g_api->adjust(WML_DANGER, Adjust, &binding);
+    if (id == "rule_path_cost") return g_api->adjust(WML_PATH_COST, Adjust, &binding);
+    if (id == "rule_block_mission") return g_api->veto(WML_MISSION_TYPE, Veto, &binding);
+    if (id == "rule_hold_launch") return g_api->veto(WML_LAUNCH, Veto, &binding);
+    if (id == "rule_hold_planning") return g_api->veto(WML_PREPARE, Veto, &binding);
+    if (id == "rule_block_phase") return g_api->veto(WML_PHASE_CHANGE, Veto, &binding);
+    if (id == "rule_block_effect") return g_api->veto(WML_UNIT_EFFECT, Veto, &binding);
+    if (id == "rule_lane") return g_api->replace(WML_CORRIDOR, Lane, &binding);
+    return false;
+}
+
+// <game>\wml\graphs\, next to the mods folder this DLL was loaded from.
+std::wstring GraphFolder() {
+    HMODULE self = nullptr;
+    GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS |
+                           GET_MODULE_HANDLE_EX_FLAG_UNCHANGED_REFCOUNT,
+                       reinterpret_cast<LPCWSTR>(&GraphFolder), &self);
+    wchar_t path[MAX_PATH] = {};
+    GetModuleFileNameW(self, path, MAX_PATH);
+    std::wstring s = path;
+    s.erase(s.find_last_of(L'\\'));          // file name
+    s.erase(s.find_last_of(L'\\'));          // mods
+    return s + L"\\graphs\\";
+}
+
+}  // namespace
+
+WML_EXPORT int WmlModInit(const WmlApi* api) {
+    g_api = api;
+    if (api->api_version < 5) return 0;
+    const std::wstring folder = GraphFolder();
+    std::set<std::wstring> files;
+    WIN32_FIND_DATAW found;
+    HANDLE h = FindFirstFileW((folder + L"*.wmlgraph").c_str(), &found);
+    if (h != INVALID_HANDLE_VALUE) {
+        do files.insert(found.cFileName); while (FindNextFileW(h, &found));
+        FindClose(h);
+    }
+
+    for (const std::wstring& file : files) {            // alphabetical
+        std::ifstream in(folder + file, std::ios::binary);
+        const std::string source((std::istreambuf_iterator<char>(in)),
+                                 std::istreambuf_iterator<char>());
+        auto loaded = std::make_unique<Loaded>();
+        std::string error;
+        if (!graph::Parse(source, loaded->graph, error)) {
+            api->log(WML_ERROR, "graph %ls not loaded: %s", file.c_str(), error.c_str());
+            continue;
+        }
+        std::vector<const graph::Node*> nodes(loaded->graph.rules.begin(), loaded->graph.rules.end());
+        nodes.insert(nodes.end(), loaded->graph.events.begin(), loaded->graph.events.end());
+        int active = 0;
+        for (const graph::Node* node : nodes) {
+            auto binding = std::make_unique<Binding>(Binding{loaded.get(), node});
+            if (Register(*binding)) {
+                ++active;
+                g_bindings.push_back(std::move(binding));
+            } else {
+                api->log(WML_WARN, "graph %ls: '%s' refused (already decided elsewhere)",
+                         file.c_str(), node->spec->id.c_str());
+            }
+        }
+        api->log(WML_INFO, "graph %ls: %d rule(s) and event(s) active", file.c_str(), active);
+        g_graphs.push_back(std::move(loaded));
+    }
+    if (!g_graphs.empty() && !api->watch("Engine_Init", WML_BEFORE, OnMatchStart, nullptr)) return 0;
+    return 1;
+}

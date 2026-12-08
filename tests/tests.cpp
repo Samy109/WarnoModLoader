@@ -21,6 +21,7 @@
 #include "../loader/image.h"
 #include "../loader/observe.h"
 #include "../loader/runtime.h"
+#include "../mods/graphs/graph.h"
 
 static int g_failed = 0;
 #define CHECK(cond)                                           \
@@ -330,6 +331,129 @@ static void RuleTests() {
     ev::Reset(RuleLog);
 }
 
+// ---- node graphs -------------------------------------------------------------
+static bool Loads(const std::string& text, graph::Graph& g, std::string& error) {
+    g = graph::Graph();
+    error.clear();
+    return graph::Parse("wmlgraph 1\n" + text, g, error);
+}
+
+struct Recorder : graph::Host {
+    std::vector<std::string> lines;
+    int cancels = 0;
+    void Log(const std::string& line) override { lines.push_back(line); }
+    void CancelMission() override { ++cancels; }
+};
+
+static void GraphTests() {
+    graph::Graph g;
+    std::string error;
+    graph::Memory memory;
+    graph::Facts facts;
+    facts.memory = &memory;
+
+    // A rule: attack missions x 1.5, others unchanged.
+    CHECK(Loads("name \"More \\\"big\\\" attacks\"\n"
+                "node 1 mission_type\nnode 2 text_contains part=Attack\nnode 3 current\n"
+                "node 4 multiply b=1.5\nnode 5 pick\nnode 6 rule_mission_count x=10 y=20\n"
+                "link 1 out 2 text\nlink 3 out 4 a\nlink 2 out 5 if\nlink 4 out 5 then\n"
+                "link 3 out 5 else\nlink 5 out 6 value\n", g, error));
+    CHECK(g.name == "More \"big\" attacks");
+    facts.current = 4;
+    facts.mission_type = "CorridorAttack";
+    CHECK(g.rules.size() == 1 && graph::Decide(*g.rules[0], facts).number == 6);
+    facts.mission_type = "Supply";
+    CHECK(graph::Decide(*g.rules[0], facts).number == 4);
+
+    // An event with flow and variables: count mission starts per player, and
+    // cancel once a player has had three.
+    CHECK(Loads("node 1 on_Mission_Initialize\n"
+                "node 2 add_number variable=starts amount=1\n"
+                "node 3 get_number variable=starts\n"
+                "node 4 at_least b=3\n"
+                "node 5 branch\n"
+                "node 6 sequence\n"
+                "node 7 do_once\n"
+                "node 8 log message=third\n"
+                "node 9 cancel_mission\n"
+                "link 1 then 2 exec\nlink 2 then 5 exec\n"
+                "link 1 player 2 slot\nlink 1 player 3 slot\nlink 3 out 4 a\nlink 4 out 5 if\n"
+                "link 5 true 6 exec\nlink 6 1 7 exec\nlink 6 2 9 exec\nlink 7 then 8 exec\n"
+                "link 3 out 8 value\n", g, error));
+    CHECK(g.events.size() == 1);
+    if (!g.events.empty()) {
+        const graph::Node& event = *g.events[0];
+        std::vector<graph::Value> outputs(event.spec->outputs.size());
+        for (size_t i = 0; i < outputs.size(); ++i)
+            if (event.spec->outputs[i].name == "player") outputs[i].number = 2;
+        facts.outputs = outputs.data();
+        Recorder host;
+        for (int i = 0; i < 5; ++i) graph::Fire(event, facts, host);
+        CHECK(memory.Get("starts", 2).number == 5);
+        CHECK(memory.Get("starts", 0).number == 0);       // another player's slot
+        CHECK(host.lines.size() == 1 && host.lines[0] == "third 3");   // do once
+        CHECK(host.cancels == 3);                          // calls 3, 4 and 5
+        memory.Clear();
+        CHECK(memory.Get("starts", 2).number == 0);
+        facts.outputs = nullptr;
+    }
+
+    // Every Nth and cooldown.
+    CHECK(memory.EveryNth(1, 3) == false && !memory.EveryNth(1, 3) && memory.EveryNth(1, 3));
+    CHECK(memory.Cooled(2, 10, 5) && !memory.Cooled(2, 12, 5) && memory.Cooled(2, 16, 5));
+
+    // Every named hook has an event node.
+    size_t events = 0;
+    for (const graph::Spec& spec : graph::Specs()) events += spec.kind == graph::Kind::Event;
+    CHECK(events == 82);
+    std::printf("graph language: %zu node types, %zu of them events\n", graph::Specs().size(), events);
+
+    // Mistakes are refused with a reason, never run.
+    CHECK(!Loads("node 1 units\nnode 2 rule_mission_count\nlink 1 out 2 value\n", g, error));
+    CHECK(error.find("not available") != std::string::npos);
+    CHECK(!Loads("node 1 add b=1\nnode 2 add b=1\nnode 3 rule_damage\n"
+                 "link 1 out 2 a\nlink 2 out 1 a\nlink 1 out 3 value\n", g, error));
+    CHECK(error.find("loop") != std::string::npos);
+    CHECK(!Loads("node 1 on_Engine_Think\nnode 2 do_once\nnode 3 do_once\n"
+                 "link 1 then 2 exec\nlink 2 then 3 exec\nlink 3 then 2 exec\n", g, error));
+    CHECK(error.find("loop") != std::string::npos);
+    CHECK(!Loads("node 1 on_Engine_Think\nnode 2 cancel_mission\nlink 1 then 2 exec\n", g, error));
+    CHECK(error.find("not available") != std::string::npos);          // no mission there
+    CHECK(!Loads("node 1 on_Engine_Think\nnode 2 on_Mission_Tick\nnode 3 log message=x\n"
+                 "link 2 then 3 exec\nlink 1 player 3 value\n", g, error));
+    CHECK(error.find("not the one running it") != std::string::npos);
+    CHECK(!Loads("node 1 mission_type\nnode 2 rule_block_mission\nlink 1 out 2 when\n", g, error));
+    CHECK(error.find("different types") != std::string::npos);
+    CHECK(!Loads("node 1 on_Engine_Think\nnode 2 set_number value=1 slot=0\nlink 1 then 2 exec\n", g, error));
+    CHECK(!Loads("node 1 rule_block_mission\n", g, error));
+    CHECK(!Loads("node 1 number value=3\n", g, error));
+    CHECK(!Loads("node 1 teleport\n", g, error));
+    CHECK(!graph::Parse("not a graph", g, error));
+
+    CHECK(Loads("node 1 divide a=5 b=0\nnode 2 rule_damage\nlink 1 out 2 value\n", g, error));
+    CHECK(graph::Decide(*g.rules[0], facts).number == 0);
+
+    CHECK(graph::FriendlyType("TMacroActionDescriptor_CorridorAttack_Specific") == "CorridorAttack");
+    CHECK(graph::FriendlyType("Eugen::IA::IAStrat::TMacroAction_AirStrike_Common") == "AirStrike");
+    CHECK(graph::FriendlyType("TUnitEffectIncreaseSpeedDescriptor") == "IncreaseSpeed");
+}
+
+// `wml_tests --graph file...` checks graph files the way the game would.
+static int CheckGraphFiles(int count, char** paths) {
+    int bad = 0;
+    for (int i = 0; i < count; ++i) {
+        std::ifstream in(paths[i], std::ios::binary);
+        const std::string source((std::istreambuf_iterator<char>(in)),
+                                 std::istreambuf_iterator<char>());
+        graph::Graph g;
+        std::string error;
+        const bool ok = in.good() | !source.empty() ? graph::Parse(source, g, error) : false;
+        std::printf("%s: %s\n", paths[i], ok ? "ok" : error.c_str());
+        bad += !ok;
+    }
+    return bad ? 1 : 0;
+}
+
 // ---- mods against the mapped game image --------------------------------------
 // Uses the loader's own runtime, so every hook a mod or the shared layer asks
 // for is really patched into that (never executed) copy.
@@ -359,8 +483,11 @@ static void CheckMods(int count, char** paths) {
 }
 
 int main(int argc, char** argv) {
+    if (argc > 1 && std::strcmp(argv[1], "--graph") == 0)
+        return CheckGraphFiles(argc - 2, argv + 2);
     SelfTests();
     RuleTests();
+    GraphTests();
     CHECK(wml::GlobMatch("*::TFoo*", "Eugen::IA::TFooBar"));
     CHECK(!wml::GlobMatch("*::TFoo", "Eugen::IA::TFooBar"));
     CHECK(wml::IsProtectedClass("Eugen::TSteamSomething"));
