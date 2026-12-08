@@ -41,6 +41,7 @@ First look at `<WARNO>\wml\wml.log`.
 | `is newer than the tested` | a warning: check your mods still behave |
 | `cannot tell multiplayer apart` | the safety check failed, so no mods load |
 | `guard: multiplayer session, mod hooks switched off` | expected online |
+| `orders: sending ...` | normal, for the first orders of a match |
 | `unit orders are not available` | WARNO changed: orders and custom missions are off until a loader update |
 | `custom missions are not available` | the same |
 | `create_mission: not a computer player and a mission descriptor` | the mod passed the wrong objects |

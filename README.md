@@ -13,10 +13,10 @@ AI actually decides, not only the NDF settings it reads.
 - Nothing extra to install, and most game updates need no rebuild
 - Example mods, a starter template and offline tests
 
-> **Status: early.** 76 of the 84 named hooks have run in a solo skirmish; custom missions, unit orders, unit health, starting missions and the two
-> unit appear/gone hooks are new and have not run in a match. Running is not the
-> same as being fully understood, and no behaviour-changing mod has been play-tested yet. The
-> signature-free hooks pass offline tests but have not run in a match.
+> **Status: early.** 76 of the 84 named hooks have run in a solo skirmish, as have unit health,
+> starting a mission and the two unit appear/gone hooks. Unit orders (and so custom missions)
+> crashed the game in their first version; the fix is not yet confirmed in a match. Running is not
+> the same as being fully understood. The signature-free hooks have not run in a match.
 > Windows, 64-bit. Tested on WARNO build `1794999472`.
 
 ## Download and play

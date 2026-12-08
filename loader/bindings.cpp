@@ -49,6 +49,13 @@ struct Owned {
 };
 std::map<void*, Owned> g_owned;                 // AI thread only
 std::map<uint32_t, void*> g_claimed;            // unit index -> owning mission
+struct Orders {
+    std::vector<uint32_t> units;
+    int order;
+    float position[3];
+};
+std::vector<std::unique_ptr<Orders>> g_pending;     // guarded by g_queue_mutex
+int g_orders_logged = 0, g_dropped = 0;
 int g_created = 0;                   // missions mods have started this match
 constexpr int kMaxCreated = 50;
 
@@ -138,6 +145,8 @@ void ForgetMatch() {
         const unsigned long long now = GetTickCount64();
         if (now - g_last_run > 10000) {
             g_queue.clear();
+            g_pending.clear();
+            g_orders_logged = g_dropped = 0;
             g_owned.clear();
             g_claimed.clear();
             g_created = 0;
@@ -309,19 +318,37 @@ void DoCreate(void* user) {
 }
 
 // ---- orders and custom missions ----------------------------------------------
-using SendOrder = void (*)(const void* units, uint64_t target, const float* position,
-                           uint64_t unused, const void* params);
+// Orders are carried out the way the computer player does it: the same function,
+// from inside its own order step (unit handles only resolve on that thread).
+using Execute = void (*)(const void* units, const void* targets, const float* position,
+                         uint64_t unused, const void* params);
+using AiQueue = void (*)(void* queue, uint64_t flag);
+using ValidHandle = uint64_t (*)(const uint64_t* handle);
 using AiOrder = uint64_t (*)(void* queue, const uint8_t* request, uint64_t flag);
 
-const char* const kSendOrder =
+// Only read for the default order settings it points to.
+const char* const kOrderDefaults =
     "sig:55 41 57 41 56 41 54 56 57 53 48 81 EC A0 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 18 "
     "FE FF FF FF 4C 89 CE 4C 89 C7 48 89 D3 49 89 CF 48 8B 05";
+const char* const kExecuteOrder =
+    "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC A8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 "
+    "45 20 FE FF FF FF 4C 89 CF 4C 89 C3 48 89 55 F8 49 89 CC";
+const char* const kAiQueue =
+    "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 48 48 8D 6C 24 40 48 C7 45 00 FE FF FF FF "
+    "88 55 FF 48 89 CE 48 83 EC 20 E8 ?? ?? ?? ?? 48 89 F1 48";
+const char* const kValidHandle =
+    "sig:55 48 89 E5 48 8B 01 48 83 F8 FF 0F 84 86 00 00 00 48 89 C1 48 C1 E9 20";
 const char* const kAiOrder =
     "sig:55 41 57 41 56 56 57 53 48 81 EC 98 01 00 00 48 8D AC 24 80 00 00 00 45 89 C7 48 89 D6 "
     "4C 8D 72 20 E8 ?? ?? ?? ?? 48 89 C3 48 8D BD 08 01 00 00";
 
-SendOrder g_send = nullptr;
+const uint8_t* g_order_defaults = nullptr;
+Execute g_execute = nullptr;
+ValidHandle g_valid = nullptr;
+AiQueue g_ai_queue = nullptr;
 AiOrder g_ai_order = nullptr;
+bool g_orders_ready = false;
+
 std::vector<WmlMissionType> g_types;
 
 std::vector<uint32_t> UnitsOf(void* mission) {
@@ -347,7 +374,10 @@ bool StillOwns(void* mission, uint32_t index) {
 uint64_t OnAiOrder(void* queue, const uint8_t* request, uint64_t flag) {
     const auto it = g_claimed.find(Read<uint32_t>(request, 0x20, 0xFFFFFFFF) & 0x3FFFFFFF);
     if (it != g_claimed.end()) {
-        if (StillOwns(it->second, it->first)) return 1;          // "done"
+        if (StillOwns(it->second, it->first)) {
+            if (++g_dropped == 1) g_api->log(WML_DEBUG, "orders: first of the computer's own orders dropped");
+            return 1;                                            // "done"
+        }
         g_claimed.erase(it);
     }
     return g_ai_order(queue, request, flag);
@@ -401,17 +431,12 @@ struct CustomRunning {
     }
 };
 
-struct Orders {
-    std::vector<uint32_t> units;
-    int order;
-    float position[3];
-};
 
-void DoOrder(void* user) {
-    const std::unique_ptr<Orders> o(static_cast<Orders*>(user));
+
+void Send(const Orders* o) {
     static wml::UnitHealthSource source;
     static const bool found = wml::FindUnitHealth(source);
-    if (!found || !g_send) return;
+    if (!found) return;
     const uint8_t* owner = Read<const uint8_t*>(source.world_owner, 0, nullptr);
     const uint8_t* world = Read<const uint8_t*>(owner, 0x30, nullptr);
     const uint64_t* handles = Read<const uint64_t*>(world, 0x330, nullptr);
@@ -421,21 +446,39 @@ void DoOrder(void* user) {
         const uint32_t index = id & 0x3FFFFFFF;
         if (id == 0xFFFFFFFF || !handles || index >= known) continue;
         const uint64_t handle = Read<uint64_t>(handles, index * 8ull, ~0ull);
-        if (handle != ~0ull) units.push_back(handle);
+        // Dead and recycled units no longer resolve.
+        if (handle != ~0ull && ((handle >> 32) & 0xFF) == 0 && (g_valid(&handle) & 0xFF))
+            units.push_back(handle);
     }
     if (units.empty()) return;
     const struct { const uint64_t* data; uint64_t count; } list{units.data(), units.size()};
     // Order settings, as the game's scripted "give order" action fills them.
     struct { uint32_t head[4]; uint32_t order, two, flags; } params{{0, 0, 0, 0}, 0, 2, 0x232};
     params.order = static_cast<uint32_t>(o->order);
-    // The first 16 bytes are a game default, addressed from inside the function.
-    const uint8_t* code = reinterpret_cast<const uint8_t*>(g_send);
-    if (!std::memcmp(code + 0x65, "\x48\x8D\x15", 3)) {
+    // The first 16 bytes are a game default, addressed from inside another function.
+    if (g_order_defaults && !std::memcmp(g_order_defaults + 0x65, "\x48\x8D\x15", 3)) {
         int32_t rel;
-        std::memcpy(&rel, code + 0x68, 4);
-        g_api->safe_read(code + 0x6C + rel, params.head, sizeof params.head);
+        std::memcpy(&rel, g_order_defaults + 0x68, 4);
+        g_api->safe_read(g_order_defaults + 0x6C + rel, params.head, sizeof params.head);
     }
-    g_send(&list, ~0ull, o->position, 0x7F8000007F800000ull, &params);
+    const struct { const uint64_t* data; uint64_t count; } targets{nullptr, 0};
+    if (g_orders_logged < 20) {
+        ++g_orders_logged;
+        g_api->log(WML_DEBUG, "orders: sending %d to %u unit(s) at %.0f, %.0f", o->order,
+                   static_cast<unsigned>(units.size()), o->position[0], o->position[1]);
+    }
+    g_execute(&list, &targets, o->position, 0x7F8000007F800000ull, &params);
+}
+
+// One computer player's order step: its orders first, then ours.
+void OnAiQueue(void* queue, uint64_t flag) {
+    g_ai_queue(queue, flag);
+    std::vector<std::unique_ptr<Orders>> now;
+    {
+        std::lock_guard<std::mutex> lock(g_queue_mutex);
+        now.swap(g_pending);
+    }
+    for (const auto& o : now) Send(o.get());
 }
 
 void Run(const Action& action) {
@@ -488,7 +531,9 @@ void ResetMissionTypes() {
 
 void OrderUnits(const uint32_t* unit_ids, uint32_t count, int order, float x, float y, float z) {
     if (!unit_ids || !count || count > 512 || order <= 0 || order >= 50) return;
-    Defer(DoOrder, new Orders{{unit_ids, unit_ids + count}, order, {x, y, z}});
+    std::lock_guard<std::mutex> lock(g_queue_mutex);
+    if (g_orders_ready && g_pending.size() < 256)
+        g_pending.emplace_back(new Orders{{unit_ids, unit_ids + count}, order, {x, y, z}});
 }
 
 void RunDeferred() {
@@ -623,15 +668,26 @@ int Install(const WmlApi* api, const Limits& limits, bool any_mod_loaded) {
     g_failed = 0;
     g_installed.clear();
 
-    // Orders need two functions that have no named hook.
-    const uint32_t send = api->find_function(kSendOrder);
-    g_send = send ? reinterpret_cast<SendOrder>(api->rva_to_ptr(send)) : nullptr;
-    if (!g_send && any_mod_loaded) api->log(WML_WARN, "unit orders are not available on this game version");
-
+    // Orders need functions that have no named hook.
+    g_orders_ready = false;
+    if (any_mod_loaded) {
+        const auto at = [&](const char* locator) -> void* {
+            const uint32_t rva = api->find_function(locator);
+            return rva ? api->rva_to_ptr(rva) : nullptr;
+        };
+        g_order_defaults = static_cast<const uint8_t*>(at(kOrderDefaults));
+        g_execute = reinterpret_cast<Execute>(at(kExecuteOrder));
+        g_valid = reinterpret_cast<ValidHandle>(at(kValidHandle));
+        const uint32_t step = api->find_function(kAiQueue);
+        g_orders_ready = g_execute && g_valid && step &&
+                         api->hook_function(step, reinterpret_cast<void*>(&OnAiQueue),
+                                            reinterpret_cast<void**>(&g_ai_queue));
+        if (!g_orders_ready) api->log(WML_WARN, "unit orders are not available on this game version");
+    }
     // Custom missions go in first, so that holds and watchers wrap around them.
     if (!g_types.empty()) {
         const uint32_t ai = api->find_function(kAiOrder);
-        if (g_send && ai &&
+        if (g_orders_ready && ai &&
             api->hook_function(ai, reinterpret_cast<void*>(&OnAiOrder),
                                reinterpret_cast<void**>(&g_ai_order))) {
             PlaceFamily<h::Mission_Launch, CustomLaunch>();

@@ -2,8 +2,9 @@
 
 Write a mission with its own behaviour: your code decides where the units go and what they do.
 
-> **New and unproven.** This compiles and its hooks install against the tested game build, but it
-> has not yet run in a match. Expect to tune it, and read `wml.log`.
+> **Experimental.** In a skirmish, a mission was claimed and its orders issued, and the first
+> version then crashed the game while carrying them out. Orders are now sent the way the computer
+> player sends its own; **that fix has not been confirmed in a match yet.** Read `wml.log`.
 
 ## How it works
 
@@ -54,7 +55,7 @@ static float g_x, g_y;
 static bool g_have;
 static ULONGLONG g_last;
 
-// Learn a position from any order the game or you give.
+// Learn a position from an order message, such as one of the player's orders.
 static void OnOrder(void*, void* message) {
     wml::OrderSeen seen;
     if (!g_have && wml::read_order(g_api, message, seen) && seen.order == 24) {
@@ -89,7 +90,7 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
 
 `wml::order_mission(api, mission, order, x, y)` orders all its units;
 `wml::order_units(api, ids, count, order, x, y)` orders some. Ids come from
-`wml::mission_unit`. Orders are queued and sent after the AI's update.
+`wml::mission_unit`. Orders are queued and sent during the computer players' next order step.
 
 `wml::Order` has the game's own: `Move`, `QuickMove`, `SmartMove`, `Reverse`, `Stop`, `Attack`,
 `MoveAndAttack`, `FastMoveAndAttack`, `SmartMoveAndAttack`, `ShootOnPosition`,
@@ -102,7 +103,9 @@ is the game's business: an order a unit cannot carry out does nothing.
 | From | Gives |
 |---|---|
 | `watch_after<hooks::Mission_GetLocation>` | where a mission is heading (x, y) |
-| `watch<hooks::Order_Queue>` with `wml::read_order` | where any order points, yours and the player's included |
+| `watch<hooks::Order_Queue>` with `wml::read_order` | where an order message points (the computer's own and yours do not appear here) |
+
+Map positions run to about two million in each direction on the maps seen so far.
 
 ## Limits
 

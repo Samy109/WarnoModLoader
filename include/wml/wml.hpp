@@ -233,8 +233,8 @@ inline void order_mission(const WmlApi* api, void* mission, Order order, float x
         order_units(api, ids, count, order, x, y, z);
 }
 
-// An order seen in a watcher of hooks::Order_Queue, whoever gave it. This is how
-// to learn map positions.
+// An order seen in a watcher of hooks::Order_Queue: one way to learn map positions.
+// The computer's own orders and those sent with order_units do not pass through it.
 struct OrderSeen {
     int order;
     uint32_t units;
