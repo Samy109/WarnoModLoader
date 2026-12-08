@@ -29,6 +29,11 @@ Add full paths to mod DLLs to check those too. Check graph files with `--graph <
 Offline tests show that hooks can be placed and the rules hold. They do not show that a mod
 behaves well in a match: say in a pull request what you played.
 
+## Releasing
+
+`package.ps1 -Version x.y.z` builds and packs the download. Tag the same commit `vx.y.z`, so
+the source of every released binary is available.
+
 ## Generated files
 
 Do not edit these by hand. The scripts need Python 3 and take the repository folder:

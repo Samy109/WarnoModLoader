@@ -1,5 +1,6 @@
 # Build output
 build/
+*.zip
 dist/
 
 # The game's own files: never commit these

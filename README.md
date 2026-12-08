@@ -17,10 +17,15 @@ AI actually decides, not only the NDF settings it reads.
 > signature-free hooks pass offline tests but have not run in a match.
 > Windows, 64-bit. Tested on WARNO build `1794999472`.
 
-## Quick start
+## Download and play
 
-Needs Visual Studio with **Desktop development with C++**. New to this? Follow
-[Getting started](docs/GETTING_STARTED.md), which covers every step.
+Get the zip from the [latest release](https://github.com/Samy109/WarnoModLoader/releases/latest),
+extract it and double-click **`Play with mods.bat`**. [Getting started](docs/GETTING_STARTED.md)
+covers every step.
+
+## Build from source
+
+Needs Visual Studio with **Desktop development with C++**.
 
 ```powershell
 git clone https://github.com/Samy109/WarnoModLoader
@@ -35,6 +40,7 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 | Script | Does |
 |---|---|
 | `build.ps1` | builds the loader and mods into `dist\`, and runs the self-tests |
+| `package.ps1` | packs the release zip |
 | `Play with mods.bat` / `play.ps1` | installs, plays, and removes the loader when you quit |
 | `install.ps1` | puts the loader in and leaves it there |
 | `uninstall.ps1` | removes the loader; the game starts unmodified |

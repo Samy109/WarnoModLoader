@@ -12,9 +12,9 @@ First look at `<WARNO>\wml\wml.log`.
 | `WARNO was not found through Steam` | add `-Game "X:\path\to\WARNO"` |
 | `Close WARNO before installing` / `WARNO is already running` | quit the game; check Task Manager for `WARNO.exe` |
 | `XINPUT9_1_0.dll already exists and was not installed by this loader` | another tool uses the same file; remove that tool first |
-| `Run build.ps1 first` | build before installing |
+| `Run build.ps1 first` | you have the source, not the release: build, or download the release |
 | `WARNO did not start` | start Steam, sign in, and run it again |
-| Antivirus removes the DLL | loaders that run code inside a game are often flagged; you built it from this source, so decide whether to allow it |
+| Antivirus removes the DLL | loaders that run code inside a game are often flagged; the source is public and you can build it yourself; decide whether to allow it |
 
 ## No `wml.log`
 

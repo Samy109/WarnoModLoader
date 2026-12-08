@@ -10,29 +10,32 @@ which has the loader built in and needs no compiler.
 
 - Windows, 64-bit
 - WARNO installed through Steam
-- [Visual Studio](https://visualstudio.microsoft.com/downloads/) 2022 or later (the free
-  Community edition is fine). In its installer, tick **Desktop development with C++**.
 
-Visual Studio is needed because there is no ready-built download: you build the loader yourself.
+To only play with mods, nothing else. To build the loader or write your own mods, see
+[building from source](#building-from-source).
 
-## 2. Get the files
+## 2. Download
 
-With git:
+Get `WarnoModLoader-<version>.zip` from the
+[latest release](https://github.com/Samy109/WarnoModLoader/releases/latest).
 
-```powershell
-git clone https://github.com/Samy109/WarnoModLoader
-```
+Before extracting, right-click the zip, choose **Properties**, and tick **Unblock** if the box is
+there. Then extract it somewhere you can write to (not inside the game folder or `Program Files`).
 
-Without git: on the [repository page](https://github.com/Samy109/WarnoModLoader), press
-**Code**, then **Download ZIP**, and extract it somewhere you can write to (not inside the game
-folder or `Program Files`).
+## 3. Open the folder
 
-## 3. Open PowerShell in that folder
+Open the extracted `WarnoModLoader-<version>` folder. To type the commands below, click the
+address bar in File Explorer, type `powershell` and press Enter.
 
-In File Explorer, open the `WarnoModLoader` folder, click the address bar, type `powershell` and
-press Enter. All commands below are typed there.
+## Building from source
 
-## 4. Build
+Skip this if you downloaded the release.
+
+1. Install [Visual Studio](https://visualstudio.microsoft.com/downloads/) 2022 or later (the free
+   Community edition is fine). In its installer, tick **Desktop development with C++**.
+2. Get the source with `git clone https://github.com/Samy109/WarnoModLoader`, or on the
+   repository page press **Code**, then **Download ZIP**.
+3. In PowerShell in that folder, run:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\build.ps1
@@ -40,6 +43,10 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 
 It ends with `Start-up test passed` and `Build OK`. The result is in `dist\`. Nothing has touched
 the game yet.
+
+## 4. Check the game folder
+
+The scripts find WARNO through Steam on their own. Nothing to do here unless they say they cannot.
 
 ## 5. Play
 
@@ -93,7 +100,7 @@ in the [configuration reference](CONFIGURATION.md).
 |---|---|
 | a mod `.dll` | `<WARNO>\wml\mods\` |
 | a [node graph](GRAPHS.md) `.wmlgraph` | `<WARNO>\wml\graphs\` |
-| a mod's source folder | `mods\` in this repository, then run `build.ps1` again |
+| a mod's source folder | `mods\` in the source, then [build](#building-from-source) |
 
 The `wml` folder appears after the first install. A mod DLL is a program that runs inside the
 game with your user rights: only use ones from people you trust, preferably with source.
@@ -114,16 +121,12 @@ log) stays; delete it by hand if you want no trace of your settings.
 
 ## 10. Update the loader
 
-```powershell
-git pull
-```
+Download the new release and extract it to a new folder. Copy across any mods of your own. Your
+`wml.ini`, mods and graphs in the game folder are kept.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File .\build.ps1
-```
+From source: `git pull`, then run `build.ps1` again.
 
-(Without git: download the ZIP again and copy your own `mods\` folders across.) Your `wml.ini`
-in the game folder is kept. After a WARNO update, see [Game updates](UPDATING.md).
+After a WARNO update, see [Game updates](UPDATING.md).
 
 Something not working? [Troubleshooting](TROUBLESHOOTING.md). Ready to write one?
 [Making mods](MAKING_MODS.md).
