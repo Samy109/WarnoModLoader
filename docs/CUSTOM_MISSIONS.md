@@ -115,4 +115,5 @@ default `spread` is 30000.
 - Only the computer's units can be ordered, by the ids missions hold.
 - One mod's mission type claims a given mission; the first registered wins.
 - Do not re-issue orders every tick: units restart them and stand still.
-- The node editor has no custom-mission nodes: this is C++ only.
+- Node graphs can [take a mission over and order it](GRAPHS.md#missions-of-your-own), but not split
+  its units into groups.

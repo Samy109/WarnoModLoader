@@ -132,6 +132,7 @@ inline std::vector<Spec> BuildSpecs() {
     value("state", T::Text, {}, kState);
     value("game_lane", T::Number, {}, kGameLane);
     value("effect_type", T::Text, {}, kEffectType);
+    value("mission_health", T::Number, {}, kState);
     value("match_seconds", T::Number);
     value("chance", T::Bool, {{"percent", T::Number}});
     value("random_number", T::Number, {{"low", T::Number}, {"high", T::Number}});
@@ -173,12 +174,16 @@ inline std::vector<Spec> BuildSpecs() {
     step("log", Kind::Action, {{"value", T::Number}}, {"then"});
     step("log_text", Kind::Action, {{"text", T::Text}}, {"then"});
     step("cancel_mission", Kind::Action, {}, {"then"}, kState);
+    step("repeat_mission", Kind::Action, {}, {"then"}, kState);
+    step("order_units", Kind::Action, {{"offset_x", T::Number}, {"offset_y", T::Number}}, {"then"},
+         kState);
     // rules
     rule("rule_mission_count", T::Number, kCurrent | kMissionType | kPlayer);
     rule("rule_block_mission", T::Bool, kMissionType | kPlayer);
     rule("rule_hold_launch", T::Bool, kMissionType | kUnits | kFirstLaunch | kPlayer);
     rule("rule_hold_planning", T::Bool, kMissionType | kUnits | kFirstLaunch | kPlayer);
     rule("rule_block_phase", T::Bool, 0);
+    rule("rule_take_over", T::Bool, kMissionType | kUnits | kPlayer);
     rule("rule_block_effect", T::Bool, kEffectType);
     rule("rule_lane", T::Number, kGameLane | kMissionType | kPlayer);
     rule("rule_damage", T::Number, kCurrent);
@@ -315,6 +320,7 @@ struct Facts {
     const char* state = "";
     double game_lane = 0;
     const char* effect_type = "";
+    double mission_health = -1;             // 0..1, or -1 if unknown
     double match_seconds = 0;
     double (*random_percent)() = nullptr;   // 0 <= x < 100
     const Value* outputs = nullptr;         // the firing event's data outputs
@@ -325,8 +331,23 @@ struct Facts {
 struct Host {
     virtual void Log(const std::string& line) = 0;
     virtual void CancelMission() = 0;
+    virtual void RepeatMission() {}
+    virtual void OrderUnits(int /*order*/, double /*offset_x*/, double /*offset_y*/) {}
     virtual ~Host() = default;
 };
+
+// The orders a graph can give, by the game's own numbers. 0 = no such order.
+inline int OrderNumber(const std::string& name) {
+    static const std::pair<const char*, int> orders[] = {
+        {"Move", 23},          {"QuickMove", 26},       {"SmartMove", 35},
+        {"Reverse", 27},       {"Stop", 37},            {"MoveAndAttack", 24},
+        {"FastMoveAndAttack", 12}, {"SmartMoveAndAttack", 36}, {"Attack", 8},
+        {"ShootOnPosition", 31},   {"ShootOnPositionSmoke", 32}, {"ShootDefensiveSmoke", 30},
+        {"AssaultDistrict", 7},    {"EnterDistrict", 11},    {"UnloadAtPosition", 39}};
+    for (const auto& order : orders)
+        if (name == order.first) return order.second;
+    return 0;
+}
 
 // ---- reading ------------------------------------------------------------------
 inline std::vector<std::string> Words(const std::string& line) {
@@ -523,6 +544,10 @@ inline bool Parse(const std::string& source, Graph& graph, std::string& error) {
             error = where + ": give the variable a name";
             return false;
         }
+        if (node.spec->id == "order_units" && !OrderNumber(node.param("order"))) {
+            error = "node " + std::to_string(node.id) + ": unknown order '" + node.param("order") + "'";
+            return false;
+        }
         if (node.spec->kind == Kind::Rule) graph.rules.push_back(&node);
         if (node.spec->kind == Kind::Event && node.next[0]) graph.events.push_back(&node);
     }
@@ -585,6 +610,7 @@ inline Value Evaluate(const Node& node, int output, const Facts& facts) {
     else if (id == "state") out.text = facts.state;
     else if (id == "game_lane") out.number = facts.game_lane;
     else if (id == "effect_type") out.text = facts.effect_type;
+    else if (id == "mission_health") out.number = facts.mission_health;
     else if (id == "match_seconds") out.number = facts.match_seconds;
     else if (id == "chance") out.flag = facts.random_percent && facts.random_percent() < n(0);
     else if (id == "random_number") {
@@ -657,6 +683,10 @@ inline void Execute(const Node& node, const Facts& facts, Host& host, int& budge
         if (id == "log") host.Log(node.param("message") + " " + Text(Read(node, 0, facts).number));
         else if (id == "log_text") host.Log(node.param("message") + " " + Read(node, 0, facts).text);
         else if (id == "cancel_mission") host.CancelMission();
+        else if (id == "repeat_mission") host.RepeatMission();
+        else if (id == "order_units")
+            host.OrderUnits(OrderNumber(node.param("order")), Read(node, 0, facts).number,
+                            Read(node, 1, facts).number);
         else if (memory && id == "set_number") memory->SetNumber(node.param("variable"), Slot(node, facts), Read(node, 1, facts).number);
         else if (memory && id == "add_number") memory->AddNumber(node.param("variable"), Slot(node, facts), Read(node, 1, facts).number);
         else if (memory && id == "set_flag") memory->SetFlag(node.param("variable"), Slot(node, facts), Read(node, 1, facts).flag);

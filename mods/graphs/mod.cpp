@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <fstream>
+#include <map>
 #include <memory>
 #include <random>
 
@@ -27,6 +28,12 @@ struct Binding {                    // one rule or event node, registered once
     const graph::Node* node;
 };
 std::vector<std::unique_ptr<Binding>> g_bindings;
+
+struct Target {
+    float x, y;
+    uint32_t id;
+};
+std::map<void*, Target> g_targets;       // where missions are heading, for order_units
 std::atomic<unsigned long long> g_match_start{0};
 std::atomic<long> g_log_budget{20000};          // lines per match
 
@@ -94,6 +101,39 @@ uint32_t Lane(const WmlDecisionInfo* info, uint32_t current, void* user) {
     return lane < 1e6 ? static_cast<uint32_t>(lane) : current;
 }
 
+// ---- taking a mission over ------------------------------------------------------
+int Claim(void* mission, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    graph::Facts facts = BaseFacts(binding);
+    const std::string type = TypeOf(mission);
+    facts.mission_type = type.c_str();
+    facts.units = Peek<uint32_t>(mission, 0x78);
+    facts.player = Peek<uint16_t>(Peek<void*>(mission, 0x18), 0x10);
+    return graph::Decide(*binding.node, facts).flag;
+}
+// The graph's events give the orders; this only keeps the mission while it has units.
+int Keep(void* mission, void*) { return Peek<uint32_t>(mission, 0x78) != 0; }
+
+void OnLocation(const WmlEvent* event, void*) {
+    void* mission = reinterpret_cast<void*>(event->args[0]);
+    float xy[2];
+    if (event->arg_count > 1 && g_api->safe_read(reinterpret_cast<void*>(event->args[1]), xy, sizeof xy) &&
+        (xy[0] || xy[1]))
+        g_targets[mission] = {xy[0], xy[1], Peek<uint32_t>(mission, 0x20)};
+}
+
+float MissionHealth(void* mission) {
+    const uint32_t* ids = Peek<const uint32_t*>(mission, 0x70);
+    const uint32_t count = Peek<uint32_t>(mission, 0x78);
+    float total = 0;
+    int read = 0;
+    for (uint32_t i = 0; ids && i < count && i < 128; ++i) {
+        const float health = wml::unit_health(g_api, Peek<uint32_t>(ids, i * 4));
+        if (health >= 0) total += health, ++read;
+    }
+    return read ? total / read : -1;
+}
+
 // ---- events ------------------------------------------------------------------
 struct Actions : graph::Host {
     const Binding& binding;
@@ -105,6 +145,22 @@ struct Actions : graph::Host {
     }
     void CancelMission() override {
         if (mission) wml::cancel_mission(g_api, mission, binding.owner->graph.name.c_str());
+    }
+    void RepeatMission() override {
+        if (!mission) return;
+        const wml::Mission m(mission);
+        wml::create_mission(g_api, wml::ai::Engine(m.Engine()).Brain(), m.Descriptor());
+    }
+    void OrderUnits(int order, double offset_x, double offset_y) override {
+        if (!mission || !order) return;
+        const auto it = g_targets.find(mission);
+        if (it == g_targets.end() || it->second.id != Peek<uint32_t>(mission, 0x20)) {
+            Log("no target known for this mission yet, so no order given");
+            return;
+        }
+        wml::order_mission(g_api, mission, static_cast<wml::Order>(order),
+                           static_cast<float>(it->second.x + offset_x),
+                           static_cast<float>(it->second.y + offset_y));
     }
 };
 
@@ -128,6 +184,7 @@ void OnEvent(const WmlEvent* event, void* user) {
         facts.state = state.c_str();
         facts.units = Peek<uint32_t>(object, 0x78);
         facts.player = Peek<uint16_t>(Peek<void*>(object, 0x18), 0x10);
+        facts.mission_health = MissionHealth(object);
         outputs[next++].text = facts.mission_type;
         outputs[next++].number = facts.units;
         outputs[next++].text = facts.state;
@@ -189,6 +246,14 @@ bool Register(Binding& binding) {
         return g_api->watch(spec.event->hook, spec.event->after ? WML_AFTER : WML_BEFORE, OnEvent,
                             &binding) != 0;
     const std::string& id = spec.id;
+    if (id == "rule_take_over") {
+        WmlMissionType type{};
+        type.host = "TMacroAction_";             // any mission
+        type.claim = Claim;
+        type.update = Keep;
+        type.user = &binding;
+        return wml::custom_mission(g_api, type);
+    }
     if (id == "rule_mission_count") return g_api->adjust(WML_MISSION_COUNT, Adjust, &binding);
     if (id == "rule_damage") return g_api->adjust(WML_DAMAGE, Adjust, &binding);
     if (id == "rule_danger") return g_api->adjust(WML_DANGER, Adjust, &binding);
@@ -256,6 +321,11 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
         api->log(WML_INFO, "graph %ls: %d rule(s) and event(s) active", file.c_str(), active);
         g_graphs.push_back(std::move(loaded));
     }
+    bool orders = false;
+    for (const auto& loaded : g_graphs)
+        for (const auto& node : loaded->graph.nodes)
+            orders = orders || node.second.spec->id == "order_units";
+    if (orders && !api->watch("Mission_GetLocation", WML_AFTER, OnLocation, nullptr)) return 0;
     if (!g_graphs.empty() && !api->watch("Engine_Init", WML_BEFORE, OnMatchStart, nullptr)) return 0;
     return 1;
 }

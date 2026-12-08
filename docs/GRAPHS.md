@@ -28,6 +28,7 @@ wire.
 | `rule_hold_planning` | yes: wait before choosing a target | same |
 | `rule_block_mission` | yes: create no mission of this type | |
 | `rule_block_phase` | yes: stay in this strategy phase | |
+| `rule_take_over` | yes at launch: the game stops ordering this mission's units | experimental |
 | `rule_lane` | lane number, -1 for none | one owner; only lanes the game has used |
 | `rule_path_cost` | cost of a map square | 10 times the game's value |
 | `rule_danger` | danger of a place | 10 times |
@@ -37,16 +38,26 @@ wire.
 **Events** start an execution wire when a [named hook](HOOKS.md) runs. There is
 one event for each, called `on_<hook>`. The wire passes through flow nodes
 (`branch`, `sequence`, `do_once`, `every_nth`, `cooldown`) into actions (`log`,
-`log_text`, `cancel_mission`, and setting variables). Some events run thousands
+`log_text`, `cancel_mission`, `repeat_mission`, `order_units`, and setting variables). Some events run thousands
 of times a second: put `every_nth` or `cooldown` first.
 
 Data nodes (facts, constants, maths, conditions, variables) feed both. Variables
 are reset at the start of each match.
 
-## What graphs cannot do
+## Missions of your own
 
-[Custom missions](CUSTOM_MISSIONS.md), unit orders, unit health and starting missions need a C++
-mod.
+- `rule_take_over` hands a mission's units to you at launch.
+- `order_units` (setting `order=MoveAndAttack`, inputs `offset_x`, `offset_y`) sends them to the
+  mission's target plus the offset. Put a `cooldown` before it: repeating an order restarts it.
+- `mission_health` is the average health of the mission's units (-1 if unknown).
+- `repeat_mission` starts one more like it.
+
+Orders: `Move`, `QuickMove`, `SmartMove`, `Reverse`, `Stop`, `MoveAndAttack`,
+`FastMoveAndAttack`, `SmartMoveAndAttack`, `Attack`, `ShootOnPosition`, `ShootOnPositionSmoke`,
+`ShootDefensiveSmoke`, `AssaultDistrict`, `EnterDistrict`, `UnloadAtPosition`.
+
+These nodes are experimental: the underlying functions have had one test match in C++, and the
+nodes themselves none. Splitting units into groups still needs a [C++ mod](CUSTOM_MISSIONS.md).
 
 ## File format
 
