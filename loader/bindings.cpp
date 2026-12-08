@@ -481,6 +481,37 @@ void OnAiQueue(void* queue, uint64_t flag) {
     for (const auto& o : now) Send(o.get());
 }
 
+// ---- the unit panel -----------------------------------------------------------
+// The in-game panel for a selected unit can find a weapon whose description has no
+// details, and reads them anyway. It already knows how to show "no weapon", so a
+// weapon like that is shown that way instead of crashing the game.
+using WeaponPanel = void (*)(void* panel, void* info);
+const char* const kWeaponPanel =
+    "sig:55 41 57 41 56 41 54 56 57 53 48 83 EC 50 48 8D 6C 24 50 0F 29 7D F0 0F 29 75 E0 48 89 CE "
+    "48 8B 5A 08 48 85 DB 0F 84 AA 01 00 00";
+WeaponPanel g_weapon_panel = nullptr;
+
+bool TryPanel(void* panel, void* info) {
+    __try {
+        g_weapon_panel(panel, info);
+        return true;
+    } __except (GetExceptionCode() == EXCEPTION_ACCESS_VIOLATION ? EXCEPTION_EXECUTE_HANDLER
+                                                                 : EXCEPTION_CONTINUE_SEARCH) {
+        return false;
+    }
+}
+
+void OnWeaponPanel(void* panel, void* info) {
+    if (TryPanel(panel, info)) return;
+    uint64_t empty[8] = {};
+    g_api->safe_read(info, empty, sizeof empty);
+    empty[1] = 0;                                   // "no weapon"
+    TryPanel(panel, empty);
+    static bool said = false;
+    if (!said) g_api->log(WML_WARN, "unit panel: showed a weapon with no details as empty (the game would have crashed)");
+    said = true;
+}
+
 void Run(const Action& action) {
     __try {
         action.fn(action.user);
@@ -809,6 +840,13 @@ int Install(const WmlApi* api, const Limits& limits, bool any_mod_loaded) {
                                             reinterpret_cast<void**>(&g_ai_queue));
         if (!g_orders_ready) api->log(WML_WARN, "unit orders are not available on this game version");
     }
+    if (any_mod_loaded) {
+        const uint32_t panel = api->find_function(kWeaponPanel);
+        if (!panel || !api->hook_function(panel, reinterpret_cast<void*>(&OnWeaponPanel),
+                                          reinterpret_cast<void**>(&g_weapon_panel)))
+            api->log(WML_WARN, "unit panel safeguard is not available on this game version");
+    }
+
     // Custom missions go in first, so that holds and watchers wrap around them.
     if (!g_types.empty()) {
         const uint32_t ai = api->find_function(kAiOrder);
