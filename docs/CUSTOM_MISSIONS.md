@@ -124,7 +124,8 @@ asking computer player and whether that player can see it. `viewer` is the missi
 Check `seen` before acting on an enemy: the position of an unseen one is still reported, and
 using it makes the AI cheat. Call these from AI hooks only. They work on the tested game build.
 
-> **New:** positions and sight have not yet been checked in a match.
+> Checked in one skirmish: positions followed units across the map, sides read correctly, and the
+> computer only "saw" enemy units some of the time. Units not yet on the map are left out.
 
 An attack that pulls back when outnumbered:
 

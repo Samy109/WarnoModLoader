@@ -16,7 +16,7 @@ AI actually decides, not only the NDF settings it reads.
 
 > **Status: early.** 76 of the 84 named hooks have run in a solo skirmish, as have unit health,
 > starting a mission, the two unit appear/gone hooks, unit orders and custom missions (one match).
-> Unit positions and sight are new and unchecked in a match. Running is not the same as being fully
+> Unit positions and sight have had one match. Running is not the same as being fully
 > understood. The signature-free hooks have not run in a
 > match.
 > Windows, 64-bit. Tested on WARNO build `1794999472`.

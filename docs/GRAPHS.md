@@ -59,8 +59,8 @@ Orders: `Move`, `QuickMove`, `SmartMove`, `Reverse`, `Stop`, `MoveAndAttack`,
 `FastMoveAndAttack`, `SmartMoveAndAttack`, `Attack`, `ShootOnPosition`, `ShootOnPositionSmoke`,
 `ShootDefensiveSmoke`, `AssaultDistrict`, `EnterDistrict`, `UnloadAtPosition`.
 
-These nodes are experimental: ordering has had one test match in C++; positions, sight and the
-nodes themselves none. Splitting units into groups still needs a [C++ mod](CUSTOM_MISSIONS.md).
+These nodes are experimental: ordering, positions and sight have each had a test match; not every
+node has run in one. Splitting units into groups still needs a [C++ mod](CUSTOM_MISSIONS.md).
 
 ## File format
 

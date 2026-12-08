@@ -562,7 +562,9 @@ bool Describe(const World& w, uint32_t id, uint16_t viewer, WmlUnit& out) {
     if (!positions || !owners || !g_api->safe_read(positions + index * 12ull, p, sizeof p))
         return false;
     out = WmlUnit{id, Read<uint16_t>(owners, index * 4ull, 0xFFFF), 0, 0, p[0], p[1], p[2], -1};
-    if (out.owner >= 64 || !(p[0] == p[0] && p[1] == p[1])) return false;
+    // Units not yet on the map (still being brought in, for one) read as 0, 0.
+    if (out.owner >= 64 || !(p[0] == p[0] && p[1] == p[1]) || (p[0] == 0 && p[1] == 0))
+        return false;
     const uint8_t* relations = Read<const uint8_t*>(w.shared, 0x168, nullptr);
     const uint8_t* row = Read<const uint8_t*>(relations, viewer * 0x18ull, nullptr);
     out.relation = static_cast<uint16_t>(Read<int>(row, out.owner * 4ull, 0));
