@@ -61,6 +61,7 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 | [Node graphs](docs/GRAPHS.md) | mods without writing code |
 | [How mods avoid colliding](docs/COMPATIBILITY.md) | watch, adjust, veto, replace, load order |
 | [Which hook should I use?](docs/WHICH_HOOK.md) | by goal, and when to use each hook |
+| [With NDF mods](docs/NDF_MODS.md) | using both together, and avoiding conflicts |
 | [Custom missions](docs/CUSTOM_MISSIONS.md) | missions with your own behaviour |
 | [Examples](docs/EXAMPLES.md) | complete mods for each kind of hook |
 | [API reference](docs/API.md) | every function a mod can call |
