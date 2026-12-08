@@ -576,6 +576,75 @@ bool Describe(const World& w, uint32_t id, uint16_t viewer, WmlUnit& out) {
 }
 }  // namespace
 
+// The game keeps a table of part names ("modules"); each unit's descriptor has one
+// bit per part it has.
+const char* const kModuleLookup =
+    "sig:55 41 56 56 57 53 48 83 EC 20 48 8D 6C 24 20 48 89 CE 48 8B 3D ?? ?? ?? ?? 48 85 FF 74 2D "
+    "4C 8D 35 ?? ?? ?? ?? 31 DB";
+
+struct PartBits {
+    int bit[6] = {-1, -1, -1, -1, -1, -1};       // in WmlKindFlags order
+    bool complete = false;
+};
+
+const PartBits& Parts() {
+    static PartBits parts;
+    if (parts.complete) return parts;
+    const uint32_t rva = g_api->find_function(kModuleLookup);
+    const uint8_t* code = rva ? static_cast<const uint8_t*>(g_api->rva_to_ptr(rva)) : nullptr;
+    int32_t count_rel, table_rel;
+    if (!code || !g_api->safe_read(code + 21, &count_rel, 4) || !g_api->safe_read(code + 33, &table_rel, 4))
+        return parts;
+    const uint64_t count = Read<uint64_t>(code + 25 + count_rel, 0, 0);
+    const uint8_t* table = code + 37 + table_rel;
+    static const char* const names[6] = {"::TAirplaneModule]",      "::THelicopterMovementModule]",
+                                         "::TInfantrySquadModule]", "::TSupplyModule",
+                                         "::TCommanderModule]",     "::TTransporterModule]"};
+    for (uint64_t i = 0; i < count && i < 256; ++i) {
+        const char* name = Read<const char*>(table, i * 16, nullptr);
+        char text[200] = {};
+        if (!name || !g_api->safe_read(name, text, 120)) {
+            if (!name || !g_api->safe_read(name, text, 60)) continue;
+        }
+        for (int part = 0; part < 6; ++part)
+            if (std::strstr(text, names[part])) parts.bit[part] = Read<uint8_t>(table, i * 16 + 8, 0);
+    }
+    int found = 0;
+    for (int part = 0; part < 6; ++part) found += parts.bit[part] >= 0;
+    parts.complete = found >= 4;            // names register as the game first uses them
+    return parts;
+}
+
+int UnitKind(uint32_t unit_id, WmlKind* out) {
+    World w;
+    const uint32_t index = unit_id & 0x3FFFFFFF;
+    if (!out || !FindWorld(w) || unit_id == 0xFFFFFFFF || index >= Read<uint32_t>(w.world, 0x338, 0))
+        return 0;
+    const uint8_t* descriptors = Read<const uint8_t*>(w.world, 0x1E8, nullptr);
+    const uint8_t* descriptor = Read<const uint8_t*>(descriptors, index * 8ull, nullptr);
+    if (!descriptor) return 0;
+    *out = WmlKind{};
+    const PartBits& parts = Parts();
+    for (int part = 0; part < 6; ++part) {
+        const int bit = parts.bit[part];
+        if (bit >= 0 && (Read<uint32_t>(descriptor, 0x50 + (bit >> 5) * 4, 0) >> (bit & 31) & 1))
+            out->flags |= 1u << part;
+    }
+    const uint8_t* armour = Read<const uint8_t*>(w.world, 0x140, nullptr);
+    out->armour = Read<int32_t>(armour, index * 8ull + 4, 0);
+    const uint8_t* categories = Read<const uint8_t*>(w.world, 0x38, nullptr);
+    out->category = Read<uint8_t>(categories, index * 2ull, 0);
+    const uint8_t* arsenal = Read<const uint8_t*>(w.world, 0x608, nullptr);
+    const uint8_t* weapons = Read<const uint8_t*>(arsenal, index * 0x2E8ull, nullptr);
+    const uint32_t count = Read<uint32_t>(arsenal, index * 0x2E8ull + 8, 0);
+    for (uint32_t i = 0; weapons && i < count && i < 32; ++i) {
+        const float range = Read<float>(weapons, i * 0x78ull + 0x28, 0);
+        const uint8_t against = Read<uint8_t>(weapons, i * 0x78ull + 0x6C, 255);
+        if (against < 4 && range > out->range[against] && range < 1e8f) out->range[against] = range;
+    }
+    return 1;
+}
+
 int UnitInfo(uint32_t unit_id, uint16_t viewer, WmlUnit* out) {
     World w;
     return out && FindWorld(w) && Describe(w, unit_id, viewer, *out);

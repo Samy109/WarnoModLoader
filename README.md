@@ -4,7 +4,8 @@ Code mods for [WARNO](https://store.steampowered.com/app/1611600/WARNO/): change
 AI actually decides, not only the NDF settings it reads.
 
 - **[Custom missions](docs/CUSTOM_MISSIONS.md)**: run the computer's units with your own code
-- **See the battlefield**: unit positions, owners, health, and which enemies the computer can see
+- **See the battlefield**: unit positions, kinds, owners, health, and which enemies the computer can
+  see
 - **Act on it**: order units, start or cancel missions, hold launches, change damage and routes
 - **84 named, typed hooks** on the strategic AI and core gameplay, plus hooks without a signature
   for any class method or almost any function

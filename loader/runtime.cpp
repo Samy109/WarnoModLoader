@@ -213,6 +213,7 @@ const WmlApi g_api = {
     bindings::OrderUnits,
     bindings::UnitInfo,
     bindings::ListUnits,
+    bindings::UnitKind,
 };
 
 // Separate function because __try cannot share a frame with C++ destructors.

@@ -176,9 +176,23 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
 }
 ```
 
+## What a unit is
+
+`wml::unit_kind(api, id, kind)` fills a `WmlKind`:
+
+- `flags`: `WML_PLANE`, `WML_HELICOPTER`, `WML_INFANTRY`, `WML_SUPPLY`, `WML_COMMAND`,
+  `WML_TRANSPORT`
+- `armour`: the armour level the computer rates it at
+- `category`: what kind of target it is (0 to 3)
+- `range[4]`: its longest weapon range against each of those categories
+
+There is no ready-made "tank" or "artillery": decide from armour and ranges.
+
+> **New:** not yet checked in a match.
+
 ## Limits
 
-- Unit type is not readable: you cannot tell a tank from infantry.
+- Unit names are not readable; types come from the parts, armour and weapon ranges above.
 - Orders that need a target unit (follow, supply a unit) have no target parameter yet.
 - Only the computer's units can be ordered, by the ids missions hold.
 - One mod's mission type claims a given mission; the first registered wins.

@@ -299,6 +299,11 @@ inline uint32_t enemies_near(const WmlApi* api, uint32_t viewer, float x, float 
     return count;
 }
 
+// What a unit is: see WmlKind.
+inline bool unit_kind(const WmlApi* api, uint32_t id, WmlKind& out) {
+    return api->api_version >= 9 && api->unit_kind(id, &out);
+}
+
 // ---- starting a mission ---------------------------------------------------------
 inline void create_mission(const WmlApi* api, void* brain, void* descriptor) {
     if (api->api_version >= 6) api->create_mission(brain, descriptor);

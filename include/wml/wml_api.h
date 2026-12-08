@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define WML_API_VERSION 8u
+#define WML_API_VERSION 9u
 
 #ifdef __cplusplus
 #define WML_EXPORT extern "C" __declspec(dllexport)
@@ -118,6 +118,18 @@ typedef struct WmlUnit {
     float health;            /* 1 untouched .. 0, or -1 if unknown */
 } WmlUnit;
 #define WML_ENEMY 2
+
+/* What a unit is (api_version >= 9). */
+enum WmlKindFlags {
+    WML_PLANE = 1, WML_HELICOPTER = 2, WML_INFANTRY = 4, WML_SUPPLY = 8, WML_COMMAND = 16,
+    WML_TRANSPORT = 32
+};
+typedef struct WmlKind {
+    uint32_t flags;          /* WmlKindFlags */
+    int32_t armour;          /* the armour level the computer rates it at */
+    int32_t category;        /* what kind of target it is (0-3) */
+    float range[4];          /* longest weapon range against each target category */
+} WmlKind;
 
 typedef struct WmlApi {
     uint32_t struct_size;   /* sizeof(WmlApi) of the running loader */
@@ -223,6 +235,9 @@ typedef struct WmlApi {
     int (*unit_info)(uint32_t unit_id, uint16_t viewer, WmlUnit* out);
     /* Writes every unit, up to `room`; returns how many were written. */
     uint32_t (*list_units)(uint16_t viewer, WmlUnit* out, uint32_t room);
+
+    /* ---- api_version >= 9: AI thread only; tested game build only. */
+    int (*unit_kind)(uint32_t unit_id, WmlKind* out);
 } WmlApi;
 
 typedef int (*WmlModInitFn)(const WmlApi* api);
