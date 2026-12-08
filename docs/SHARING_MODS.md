@@ -3,6 +3,13 @@
 Single player only. A code mod is a program that runs inside the game, so share source with it and
 only install ones from people you trust.
 
+## The quick way
+
+- **Graphs, and mods you imported:** in UltiMod's Node Editor, **Share mods**, then an Export entry.
+- **A C++ mod you wrote:** `powershell -ExecutionPolicy Bypass -File .\share.ps1 mymod`. It builds
+  the mod and puts `mymod.zip` (with source, licence and `mods\mymod\mymod.ini` if you have one) in
+  your Downloads.
+
 ## What to send
 
 | You made | Send |
@@ -23,7 +30,7 @@ The settings file and its `[section]` must have the same name as the DLL. Never 
 
 ## How players install it
 
-**With WARNO UltiMod** (easiest): Node Editor, **Imported mods**, **Import a shared mod**, pick the
+**With WARNO UltiMod** (easiest): Node Editor, **Share mods**, **Import a shared mod**, pick the
 zip, `.dll` or `.wmlgraph`, then **Play with mods**. Settings are added to `wml.ini` the first
 time; edit them there afterwards. Remove a code mod from the same button.
 

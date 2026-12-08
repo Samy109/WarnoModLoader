@@ -43,6 +43,7 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 | Script | Does |
 |---|---|
 | `build.ps1` | builds the loader and mods into `dist\`, and runs the self-tests |
+| `share.ps1 mymod` | packs one of your mods into a zip to send |
 | `package.ps1` | packs the release zip |
 | `Play with mods.bat` / `play.ps1` | installs, plays, and removes the loader when you quit |
 | `install.ps1` | puts the loader in and leaves it there |
