@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define WML_API_VERSION 6u
+#define WML_API_VERSION 7u
 
 #ifdef __cplusplus
 #define WML_EXPORT extern "C" __declspec(dllexport)
@@ -95,6 +95,18 @@ typedef struct WmlEvent {
     int when;
 } WmlEvent;
 typedef void (*WmlEventFn)(const WmlEvent* event, void* user);
+
+/* ---- custom missions (api_version >= 7) -----------------------------------
+ * A mod takes over a mission of a game type once it has gathered its units. From
+ * then on the game's own orders to those units are dropped and `update` runs the
+ * mission, on the AI thread. */
+typedef struct WmlMissionType {
+    const char* host;                              /* part of the class name, e.g. "ObjectiveAttack" */
+    int (*claim)(void* mission, void* user);       /* take this one over? NULL = always */
+    void (*start)(void* mission, void* user);      /* may be NULL */
+    int (*update)(void* mission, void* user);      /* return 0 to end the mission */
+    void* user;
+} WmlMissionType;
 
 typedef struct WmlApi {
     uint32_t struct_size;   /* sizeof(WmlApi) of the running loader */
@@ -186,6 +198,14 @@ typedef struct WmlApi {
      * strategy (a mission's Descriptor(), or one a generator hook passed you).
      * Queued like cancel_mission, and limited to 50 per match. */
     void (*create_mission)(void* brain, void* descriptor);
+
+    /* ---- api_version >= 7 ----
+     * Register inside WmlModInit. The first type that claims a mission keeps it. */
+    int (*custom_mission)(const WmlMissionType* type);
+    /* Order the computer's units (ids as in missions). `order` is the game's own
+     * order number (see wml::Order). Queued like cancel_mission. */
+    void (*order_units)(const uint32_t* unit_ids, uint32_t count, int order,
+                        float x, float y, float z);
 } WmlApi;
 
 typedef int (*WmlModInitFn)(const WmlApi* api);

@@ -4,6 +4,7 @@
 
 #include <cstring>
 #include <map>
+#include <memory>
 #include <mutex>
 #include <set>
 #include <string>
@@ -42,6 +43,12 @@ struct Action {
 };
 std::vector<Action> g_queue;
 unsigned long long g_last_run = 0;   // when the queue was last emptied
+struct Owned {
+    size_t type;
+    uint32_t id;
+};
+std::map<void*, Owned> g_owned;                 // AI thread only
+std::map<uint32_t, void*> g_claimed;            // unit index -> owning mission
 int g_created = 0;                   // missions mods have started this match
 constexpr int kMaxCreated = 50;
 
@@ -131,6 +138,8 @@ void ForgetMatch() {
         const unsigned long long now = GetTickCount64();
         if (now - g_last_run > 10000) {
             g_queue.clear();
+            g_owned.clear();
+            g_claimed.clear();
             g_created = 0;
             g_last_run = now;
         }
@@ -299,6 +308,136 @@ void DoCreate(void* user) {
         reinterpret_cast<h::Brain_AddMission::Fn>(g_api->rva_to_ptr(rva))(c.brain, c.descriptor);
 }
 
+// ---- orders and custom missions ----------------------------------------------
+using SendOrder = void (*)(const void* units, uint64_t target, const float* position,
+                           uint64_t unused, const void* params);
+using AiOrder = uint64_t (*)(void* queue, const uint8_t* request, uint64_t flag);
+
+const char* const kSendOrder =
+    "sig:55 41 57 41 56 41 54 56 57 53 48 81 EC A0 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 18 "
+    "FE FF FF FF 4C 89 CE 4C 89 C7 48 89 D3 49 89 CF 48 8B 05";
+const char* const kAiOrder =
+    "sig:55 41 57 41 56 56 57 53 48 81 EC 98 01 00 00 48 8D AC 24 80 00 00 00 45 89 C7 48 89 D6 "
+    "4C 8D 72 20 E8 ?? ?? ?? ?? 48 89 C3 48 8D BD 08 01 00 00";
+
+SendOrder g_send = nullptr;
+AiOrder g_ai_order = nullptr;
+std::vector<WmlMissionType> g_types;
+
+std::vector<uint32_t> UnitsOf(void* mission) {
+    std::vector<uint32_t> units;
+    const uint32_t* ids = Read<const uint32_t*>(mission, 0x70, nullptr);
+    const uint32_t count = Read<uint32_t>(mission, 0x78, 0);
+    for (uint32_t i = 0; ids && i < count && i < 512; ++i)
+        units.push_back(Read<uint32_t>(ids, i * 4, 0xFFFFFFFF));
+    return units;
+}
+
+bool StillOwns(void* mission, uint32_t index) {
+    const auto it = g_owned.find(mission);
+    if (it == g_owned.end() || Read<uint32_t>(mission, 0x20, 0) != it->second.id ||
+        Read<int>(mission, 0x8c, 0) != static_cast<int>(wml::ai::MissionState::Running))
+        return false;
+    for (uint32_t id : UnitsOf(mission))
+        if ((id & 0x3FFFFFFF) == index) return true;
+    return false;
+}
+
+// The computer's own order for one unit: dropped while a custom mission holds it.
+uint64_t OnAiOrder(void* queue, const uint8_t* request, uint64_t flag) {
+    const auto it = g_claimed.find(Read<uint32_t>(request, 0x20, 0xFFFFFFFF) & 0x3FFFFFFF);
+    if (it != g_claimed.end()) {
+        if (StillOwns(it->second, it->first)) return 1;          // "done"
+        g_claimed.erase(it);
+    }
+    return g_ai_order(queue, request, flag);
+}
+
+void RunMission(void* mission, size_t type) {
+    for (uint32_t id : UnitsOf(mission)) g_claimed[id & 0x3FFFFFFF] = mission;
+    const WmlMissionType& t = g_types[type];
+    if (!t.update(mission, t.user)) {
+        CancelMission(mission, "custom mission finished");
+        g_owned.erase(mission);
+    }
+}
+
+bool Owns(void* mission) {
+    const auto it = g_owned.find(mission);
+    return it != g_owned.end() && it->second.id == Read<uint32_t>(mission, 0x20, 0);
+}
+
+bool TryClaim(void* mission) {
+    char name[200];
+    const char* cls = wml::ai::ShortClass(g_api, mission, name, sizeof name);
+    for (size_t i = 0; i < g_types.size(); ++i) {
+        const WmlMissionType& t = g_types[i];
+        if (!std::strstr(cls, t.host) || (t.claim && !t.claim(mission, t.user))) continue;
+        g_owned[mission] = {i, Read<uint32_t>(mission, 0x20, 0)};
+        for (uint32_t id : UnitsOf(mission)) g_claimed[id & 0x3FFFFFFF] = mission;
+        if (t.start) t.start(mission, t.user);
+        return true;
+    }
+    return false;
+}
+
+struct CustomLaunch {
+    template <class R, class... A>
+    static R Run(int, R (*original)(A...), A... args) {
+        void* mission = Self(args...);
+        if (Owns(mission) || TryClaim(mission)) return static_cast<R>(1);   // launched
+        return original(args...);
+    }
+    template <class... A>
+    static void* Self(void* self, A...) { return self; }
+};
+struct CustomRunning {
+    template <class R, class... A>
+    static R Run(int, R (*original)(A...), A... args) {
+        void* mission = CustomLaunch::Self(args...);
+        if (!Owns(mission)) return original(args...);
+        RunMission(mission, g_owned[mission].type);
+        if constexpr (!std::is_void_v<R>) return static_cast<R>(1);
+    }
+};
+
+struct Orders {
+    std::vector<uint32_t> units;
+    int order;
+    float position[3];
+};
+
+void DoOrder(void* user) {
+    const std::unique_ptr<Orders> o(static_cast<Orders*>(user));
+    static wml::UnitHealthSource source;
+    static const bool found = wml::FindUnitHealth(source);
+    if (!found || !g_send) return;
+    const uint8_t* owner = Read<const uint8_t*>(source.world_owner, 0, nullptr);
+    const uint8_t* world = Read<const uint8_t*>(owner, 0x30, nullptr);
+    const uint64_t* handles = Read<const uint64_t*>(world, 0x330, nullptr);
+    const uint32_t known = Read<uint32_t>(world, 0x338, 0);
+    std::vector<uint64_t> units;
+    for (uint32_t id : o->units) {
+        const uint32_t index = id & 0x3FFFFFFF;
+        if (id == 0xFFFFFFFF || !handles || index >= known) continue;
+        const uint64_t handle = Read<uint64_t>(handles, index * 8ull, ~0ull);
+        if (handle != ~0ull) units.push_back(handle);
+    }
+    if (units.empty()) return;
+    const struct { const uint64_t* data; uint64_t count; } list{units.data(), units.size()};
+    // Order settings, as the game's scripted "give order" action fills them.
+    struct { uint32_t head[4]; uint32_t order, two, flags; } params{{0, 0, 0, 0}, 0, 2, 0x232};
+    params.order = static_cast<uint32_t>(o->order);
+    // The first 16 bytes are a game default, addressed from inside the function.
+    const uint8_t* code = reinterpret_cast<const uint8_t*>(g_send);
+    if (!std::memcmp(code + 0x65, "\x48\x8D\x15", 3)) {
+        int32_t rel;
+        std::memcpy(&rel, code + 0x68, 4);
+        g_api->safe_read(code + 0x6C + rel, params.head, sizeof params.head);
+    }
+    g_send(&list, ~0ull, o->position, 0x7F8000007F800000ull, &params);
+}
+
 void Run(const Action& action) {
     __try {
         action.fn(action.user);
@@ -333,6 +472,23 @@ int UnitHealth(uint32_t unit_id, float* damage, float* max_damage) {
     if (damage) *damage = taken;
     if (max_damage) *max_damage = most;
     return 1;
+}
+
+bool AddMissionType(const WmlMissionType& type) {
+    if (!type.host || !*type.host || !type.update) return false;
+    g_types.push_back(type);
+    return true;
+}
+
+void ResetMissionTypes() {
+    g_types.clear();
+    g_owned.clear();
+    g_claimed.clear();
+}
+
+void OrderUnits(const uint32_t* unit_ids, uint32_t count, int order, float x, float y, float z) {
+    if (!unit_ids || !count || count > 512 || order <= 0 || order >= 50) return;
+    Defer(DoOrder, new Orders{{unit_ids, unit_ids + count}, order, {x, y, z}});
 }
 
 void RunDeferred() {
@@ -467,6 +623,26 @@ int Install(const WmlApi* api, const Limits& limits, bool any_mod_loaded) {
     g_failed = 0;
     g_installed.clear();
 
+    // Orders need two functions that have no named hook.
+    const uint32_t send = api->find_function(kSendOrder);
+    g_send = send ? reinterpret_cast<SendOrder>(api->rva_to_ptr(send)) : nullptr;
+    if (!g_send && any_mod_loaded) api->log(WML_WARN, "unit orders are not available on this game version");
+
+    // Custom missions go in first, so that holds and watchers wrap around them.
+    if (!g_types.empty()) {
+        const uint32_t ai = api->find_function(kAiOrder);
+        if (g_send && ai &&
+            api->hook_function(ai, reinterpret_cast<void*>(&OnAiOrder),
+                               reinterpret_cast<void**>(&g_ai_order))) {
+            PlaceFamily<h::Mission_Launch, CustomLaunch>();
+            PlaceFamily<h::Mission_UpdateRunning, CustomRunning>();
+            Place<h::Engine_Init>(EngineInit, &g_engine_init);
+        } else {
+            api->log(WML_ERROR, "custom missions are not available on this game version");
+            ++g_failed;
+        }
+    }
+
     // Decisions first, watches last: watchers see the call even when vetoed.
     if (events::Has(WML_MISSION_COUNT))
         Place<h::Brain_CountForGenerator>(detail::Count, &detail::g_count);
@@ -484,7 +660,7 @@ int Install(const WmlApi* api, const Limits& limits, bool any_mod_loaded) {
         PlaceFamily<h::UnitEffect_Apply, ApplyFamily>();
         PlaceFamily<h::UnitEffect_Remove, RemoveFamily>();
     }
-    if (any_mod_loaded)      // marks new matches, for held missions, lanes and the queue
+    if (any_mod_loaded && g_types.empty())   // marks new matches (placed above otherwise)
         Place<h::Engine_Init>(EngineInit, &g_engine_init);
 
     // Global_Update is also the safe point for deferred actions.

@@ -23,6 +23,9 @@ void ForEachInstalled(void (*visit)(const char* name, uint32_t rva));
 void Defer(void (*fn)(void*), void* user);
 void CancelMission(void* mission, const char* reason);
 void CreateMission(void* brain, void* descriptor);
+bool AddMissionType(const WmlMissionType& type);
+void ResetMissionTypes();
+void OrderUnits(const uint32_t* unit_ids, uint32_t count, int order, float x, float y, float z);
 int UnitHealth(uint32_t unit_id, float* damage, float* max_damage);
 void RunDeferred();
 

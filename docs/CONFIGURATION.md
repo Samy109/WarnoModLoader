@@ -27,6 +27,8 @@ that mod. A mod with no section is loaded, though the mod itself may default to 
 | `probe` | `enabled` | 0 | count calls to any classes ([how](HOOK_ANYTHING.md)) |
 | | `pattern` | empty | class name pattern, `*` is a wildcard |
 | | `slot` | -1 | one method slot, or -1 for all |
+| `pincer` | `enabled` | 0 | the [custom mission](CUSTOM_MISSIONS.md) example |
+| | `spread`, `flank_seconds`, `mission_seconds` | 30000, 45, 240 | its shape and timing |
 | `example_ai` | `enabled` | 0 | change how the AI attacks |
 | | `attack_percent` | 150 | attacks wanted, as a percentage of normal |
 | | `min_attack_units` | 6 | a new attack waits for this many units |

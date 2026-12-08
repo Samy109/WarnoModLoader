@@ -3,6 +3,7 @@
 Code mods for [WARNO](https://store.steampowered.com/app/1611600/WARNO/): change how the game's
 AI actually decides, not only the NDF settings it reads.
 
+- **[Custom missions](docs/CUSTOM_MISSIONS.md)**: your own behaviour for the computer's units (new)
 - **84 named, typed hooks** on the strategic AI and core gameplay
 - **Signature-free hooks** for anything else: any class method, or almost any function
 - A loader that needs no changes to game files and removes cleanly
@@ -59,6 +60,7 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 | [Node graphs](docs/GRAPHS.md) | mods without writing code |
 | [How mods avoid colliding](docs/COMPATIBILITY.md) | watch, adjust, veto, replace, load order |
 | [Which hook should I use?](docs/WHICH_HOOK.md) | by goal, and when to use each hook |
+| [Custom missions](docs/CUSTOM_MISSIONS.md) | missions with your own behaviour |
 | [Examples](docs/EXAMPLES.md) | complete mods for each kind of hook |
 | [API reference](docs/API.md) | every function a mod can call |
 | [Hook reference](docs/HOOKS.md) | signatures, behaviour, confidence, object layouts |
@@ -77,6 +79,7 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 | `tracer` | counts calls to every named hook (off by default) | no |
 | `probe` | counts calls to any classes you name in `wml.ini` (off by default) | no |
 | `graphs` | runs the [node graphs](docs/GRAPHS.md) in `wml\graphs` | only as your graphs say |
+| `pincer` | a custom mission: attacks from two sides (off by default) | yes |
 | `example_ai` | more attacks; new attacks wait for units (off by default) | yes |
 
 ## Fair play

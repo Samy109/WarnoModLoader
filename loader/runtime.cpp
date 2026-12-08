@@ -159,6 +159,10 @@ int Watch(const char* hook, int when, WmlEventFn fn, void* user) {
     return 1;
 }
 
+int CustomMission(const WmlMissionType* type) {
+    return Registering("custom_mission") && type && bindings::AddMissionType(*type);
+}
+
 std::wstring Widen(const char* s) {
     wchar_t buf[512] = {};
     MultiByteToWideChar(CP_UTF8, 0, s ? s : "", -1, buf, 511);
@@ -205,6 +209,8 @@ const WmlApi g_api = {
     bindings::CancelMission,
     bindings::UnitHealth,
     bindings::CreateMission,
+    CustomMission,
+    bindings::OrderUnits,
 };
 
 // Separate function because __try cannot share a frame with C++ destructors.
@@ -241,6 +247,7 @@ void Configure(const std::wstring& dir, FILE* log, int min_level) {
     g_mods_loaded = g_installed = g_failed = 0;
     g_raw.clear();
     events::Reset(Log);
+    bindings::ResetMissionTypes();
 }
 
 std::vector<std::wstring> ModsInLoadOrder() {

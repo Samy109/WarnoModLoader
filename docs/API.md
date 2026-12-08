@@ -33,6 +33,9 @@ captureless lambdas with a leading `+`.
 | `wml::block_phase_change` | `bool(const Info&)` | |
 | `wml::block_unit_effect` | `bool(const Info&)` | affects every unit |
 | `wml::choose_corridor` | `uint32_t(const Info&, uint32_t current)` | one mod only |
+| `wml::custom_mission` | | register a [mission of your own](CUSTOM_MISSIONS.md) |
+| `wml::order_units`, `wml::order_mission` | | give the computer's units orders |
+| `wml::read_order` | | what an order seen on `Order_Queue` says |
 | `wml::cancel_mission` | | queued; call from any callback: `(api, mission, reason)` |
 | `wml::create_mission` | | queued, 50 per match: `(api, brain, descriptor)` |
 | `wml::unit_health` | | `(api, unit_id)`: 1 untouched, towards 0, -1 unreadable |
@@ -63,7 +66,7 @@ object's class name.
 
 | Member | Does |
 |---|---|
-| `struct_size`, `api_version` | of the running loader; this release is version 6 |
+| `struct_size`, `api_version` | of the running loader; this release is version 7 |
 | `log(level, format, ...)` | write to `wml.log`; levels `WML_DEBUG`, `WML_INFO`, `WML_WARN`, `WML_ERROR` |
 | `config_int(section, key, fallback)` | read a number from `wml.ini` |
 | `config_string(section, key, fallback, out, size)` | read text |
@@ -77,6 +80,8 @@ object's class name.
 | `cancel_mission(mission, reason)` | cancel safely |
 | `unit_health(unit_id, &damage, &max_damage)` | read a unit's damage |
 | `create_mission(brain, descriptor)` | start a mission safely |
+| `custom_mission(&type)` | register a mission type of your own |
+| `order_units(ids, count, order, x, y, z)` | order the computer's units |
 | `hook_vslot(class, offset, slot, detour, &original)` | raw hook on a class method |
 | `hook_function(rva, detour, &original)` | raw hook on a function |
 | `observe_function`, `observe_vslot`, `observe_matching` | [hooks without a signature](HOOK_ANYTHING.md) |

@@ -205,6 +205,59 @@ inline uint32_t gone(const WmlApi* api, const void* message, uint64_t* out, uint
     return detail::Handles(api, message, 0x30, 0x08, out, room);
 }
 
+// ---- orders -----------------------------------------------------------------------
+// The game's own order numbers.
+enum class Order : int {
+    AirplaneAttack = 1, AirplaneEvacuate = 2, AirplaneMoveAndEngage = 3, AirplanePatrol = 4,
+    AskForSupply = 6, AssaultDistrict = 7, Attack = 8, EnterDistrict = 11, FastMoveAndAttack = 12,
+    FollowUnit = 14, FortifyAntiAir = 15, Land = 18, Load = 20, Move = 23, MoveAndAttack = 24,
+    QuickMove = 26, Reverse = 27, Shoot = 29, ShootDefensiveSmoke = 30, ShootOnPosition = 31,
+    ShootOnPositionSmoke = 32, SmartMove = 35, SmartMoveAndAttack = 36, Stop = 37,
+    SupplyUnit = 38, UnloadAtPosition = 39, UnloadFromTransport = 40,
+};
+
+// Order some of the computer's units to a map position.
+inline void order_units(const WmlApi* api, const uint32_t* ids, uint32_t count, Order order,
+                        float x, float y, float z = 0) {
+    if (api->api_version >= 7)
+        api->order_units(ids, count, static_cast<int>(order), x, y, z);
+}
+
+// Order every unit of a mission.
+inline void order_mission(const WmlApi* api, void* mission, Order order, float x, float y,
+                          float z = 0) {
+    uint32_t ids[512];
+    const Mission m(mission);
+    uint32_t count = m.UnitCount() < 512 ? m.UnitCount() : 512;
+    if (count && api->safe_read(m.UnitIds(), ids, count * sizeof ids[0]))
+        order_units(api, ids, count, order, x, y, z);
+}
+
+// An order seen in a watcher of hooks::Order_Queue, whoever gave it. This is how
+// to learn map positions.
+struct OrderSeen {
+    int order;
+    uint32_t units;
+    float x, y, z;
+};
+inline bool read_order(const WmlApi* api, const void* message, OrderSeen& out) {
+    const uint8_t* base = static_cast<const uint8_t*>(message);
+    uint8_t type = 0;
+    float position[3];
+    uint32_t units = 0;
+    if (!api->safe_read(base + 0x40, &type, 1) || !api->safe_read(base + 0x18, &units, 4) ||
+        !api->safe_read(base + 0x4C, position, sizeof position))
+        return false;
+    out = {type, units, position[0], position[1], position[2]};
+    return true;
+}
+
+// ---- custom missions --------------------------------------------------------------
+// Fill in and register inside WmlModInit. See docs/CUSTOM_MISSIONS.md.
+inline bool custom_mission(const WmlApi* api, const WmlMissionType& type) {
+    return api->api_version >= 7 && api->custom_mission(&type);
+}
+
 // ---- starting a mission ---------------------------------------------------------
 inline void create_mission(const WmlApi* api, void* brain, void* descriptor) {
     if (api->api_version >= 6) api->create_mission(brain, descriptor);
