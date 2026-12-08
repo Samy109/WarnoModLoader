@@ -3,7 +3,7 @@
 A mod is a small 64-bit DLL, written in C++, that the loader puts into WARNO at start-up.
 
 New to building the loader? Do [Getting started](GETTING_STARTED.md) first. The full list of
-functions is in the [API reference](API.md). To mod without code, see [node graphs](GRAPHS.md).
+functions is in the [API reference](API.md), with complete [examples](EXAMPLES.md). To mod without code, see [node graphs](GRAPHS.md).
 
 ## 1. Set up
 

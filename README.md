@@ -58,6 +58,7 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 | [Node graphs](docs/GRAPHS.md) | mods without writing code |
 | [How mods avoid colliding](docs/COMPATIBILITY.md) | watch, adjust, veto, replace, load order |
 | [Which hook should I use?](docs/WHICH_HOOK.md) | by goal, and when to use each hook |
+| [Examples](docs/EXAMPLES.md) | complete mods for each kind of hook |
 | [API reference](docs/API.md) | every function a mod can call |
 | [Hook reference](docs/HOOKS.md) | signatures, behaviour, confidence, object layouts |
 | [How it works](docs/HOW_IT_WORKS.md) | the loader and the AI's structure |

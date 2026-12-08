@@ -87,3 +87,9 @@ Unsafe in the [collision](COMPATIBILITY.md) sense.
 | `wml::ai::Hook<P>(api, detour, &original)` | hook a function hook |
 | `wml::ai::HookVirtual<P>(api, "ClassName", detour, &original)` | hook a virtual on one class |
 | `wml::ai::HookFamily<P, Handler>(api)` | hook it on every class in the family |
+| `wml::ai::CancelMission(api, mission, reason)` | cancel at once, from inside an AI hook; prefer `wml::cancel_mission` |
+
+Types some hooks pass (see [HOOKS.md](HOOKS.md)): `wml::ai::Count`, `IdList`, `ChoiceList`,
+`ProductionChoice` and `Modifier`.
+
+Complete mods using these are in [Examples](EXAMPLES.md).
