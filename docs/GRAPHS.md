@@ -8,6 +8,14 @@ The easiest way to make one is the **Nodes** workspace in
 [WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod), a visual editor.
 The format is plain text, so you can also write it by hand.
 
+## Using a graph
+
+1. [Build and install](GETTING_STARTED.md) the loader (UltiMod users: press **Play with mods**
+   and skip these steps).
+2. Put your `.wmlgraph` file in `<WARNO>\wml\graphs\`.
+3. Start the game with `Play with mods.bat`.
+4. In `<WARNO>\wml\wml.log`, check that nothing was reported about your file.
+
 ## The two ways a graph acts
 
 **Rules** answer a question the game asks. Each has one input and no execution
@@ -84,4 +92,4 @@ To check files without starting the game, after `build.ps1`:
 
 `mods/graphs/graph.h` is the parser, checker and interpreter. The event nodes in
 `events.inc` and `events.tsv` are generated from the hook list by
-`python tools/gen_events.py`; run it after changing a named hook.
+`python tools/gen_events.py .`; run it after changing a named hook.

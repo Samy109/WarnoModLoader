@@ -17,7 +17,7 @@ if ((Test-Path $target) -and -not (Test-Path "$Game\wml\installed.txt")) {
     throw "$target already exists and was not installed by this loader."
 }
 
-New-Item -ItemType Directory -Force "$Game\wml\mods" | Out-Null
+New-Item -ItemType Directory -Force "$Game\wml\mods", "$Game\wml\graphs" | Out-Null
 Copy-Item "$dist\XINPUT9_1_0.dll" $target -Force
 Copy-Item "$dist\wml\mods\*.dll" "$Game\wml\mods" -Force
 if (-not (Test-Path "$Game\wml\wml.ini")) { Copy-Item "$dist\wml\wml.ini" "$Game\wml\wml.ini" }

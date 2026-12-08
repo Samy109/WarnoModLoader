@@ -19,7 +19,8 @@ AI actually decides, not only the NDF settings it reads.
 
 ## Quick start
 
-Needs Visual Studio with **Desktop development with C++**.
+Needs Visual Studio with **Desktop development with C++**. New to this? Follow
+[Getting started](docs/GETTING_STARTED.md), which covers every step.
 
 ```powershell
 git clone https://github.com/Samy109/WarnoModLoader
@@ -43,15 +44,20 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 
 | Read | For |
 |---|---|
+| [Getting started](docs/GETTING_STARTED.md) | every step from nothing to playing, and removing it |
+| [Troubleshooting](docs/TROUBLESHOOTING.md) | errors and log messages |
+| [Configuration](docs/CONFIGURATION.md) | every setting in `wml.ini` |
 | [Making mods](docs/MAKING_MODS.md) | from nothing to a working mod, with recipes |
 | [Node graphs](docs/GRAPHS.md) | mods without writing code |
 | [How mods avoid colliding](docs/COMPATIBILITY.md) | watch, adjust, veto, replace, load order |
 | [Which hook should I use?](docs/WHICH_HOOK.md) | by goal, and when to use each hook |
+| [API reference](docs/API.md) | every function a mod can call |
 | [Hook reference](docs/HOOKS.md) | signatures, behaviour, confidence, object layouts |
 | [How it works](docs/HOW_IT_WORKS.md) | the loader and the AI's structure |
 | [Hook anything](docs/HOOK_ANYTHING.md) | things with no named hook |
 | [Method names](docs/METHOD_NAMES.md) | named vtable slots per class family |
 | [Game updates](docs/UPDATING.md) | what happens after a WARNO patch |
+| [Contributing](CONTRIBUTING.md) | layout, tests, generated files |
 
 ## Included mods
 
