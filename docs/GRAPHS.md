@@ -4,7 +4,7 @@ A graph is a mod described as boxes and wires. The `graphs` mod reads every
 `*.wmlgraph` file in `<WARNO>\wml\graphs\` when the game starts and runs it
 through the same [shared decision layer](COMPATIBILITY.md) as C++ mods.
 
-The easiest way to make one is the **Nodes** workspace in
+The easiest way to make one is the **Node Editor** tab in
 [WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod), a visual editor.
 The format is plain text, so you can also write it by hand.
 

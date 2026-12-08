@@ -3,7 +3,7 @@
 From nothing to playing WARNO with mods. Single player only.
 
 If you only want to make mods by wiring boxes, you can skip all of this: use the
-**Nodes** workspace in [WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod/releases/latest),
+**Node Editor** tab in [WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod/releases/latest),
 which has the loader built in and needs no compiler.
 
 ## 1. What you need
