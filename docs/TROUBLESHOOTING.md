@@ -12,7 +12,7 @@ First look at `<WARNO>\wml\wml.log`.
 | `WARNO was not found through Steam` | add `-Game "X:\path\to\WARNO"` |
 | `Close WARNO before installing` / `WARNO is already running` | quit the game; check Task Manager for `WARNO.exe` |
 | `XINPUT9_1_0.dll already exists and was not installed by this loader` | another tool uses the same file; remove that tool first |
-| `Run build.ps1 first` | you have the source, not the release: build, or download the release |
+| `XINPUT9_1_0.dll is missing` | from source: run `build.ps1`; from the release: download it again, and check your antivirus |
 | `WARNO did not start` | start Steam, sign in, and run it again |
 | Antivirus removes the DLL | loaders that run code inside a game are often flagged; the source is public and you can build it yourself; decide whether to allow it |
 
@@ -46,7 +46,7 @@ First look at `<WARNO>\wml\wml.log`.
 
 | Symptom | What to do |
 |---|---|
-| Nothing different | the included mods only log until you [turn one on](GETTING_STARTED.md#7-turn-on-a-mod-that-changes-something); the AI runs only in a match against it |
+| Nothing different | the included mods only log until you [turn one on](GETTING_STARTED.md#6-turn-on-a-mod-that-changes-something); the AI runs only in a match against it |
 | A graph does nothing | look for its file name in the log; check it is in `wml\graphs\` |
 | Crash | disable mods one at a time with `enabled=0`; to rule the loader out, run `uninstall.ps1` |
 | Slow | turn off `tracer` and `probe`; keep callbacks on danger and path cost tiny |

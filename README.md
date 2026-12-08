@@ -44,6 +44,7 @@ starts WARNO and takes the loader out when you quit. After a launch, read `<WARN
 | `Play with mods.bat` / `play.ps1` | installs, plays, and removes the loader when you quit |
 | `install.ps1` | puts the loader in and leaves it there |
 | `uninstall.ps1` | removes the loader; the game starts unmodified |
+| `remove_after.ps1` | started by `play.ps1`: removes the loader if its window is closed early |
 | `check_match.ps1` | after a match with the tracer on: which hooks ran |
 
 ## Documentation

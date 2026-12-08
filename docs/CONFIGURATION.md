@@ -41,6 +41,7 @@ WARNO\
     wml.ini            settings
     wml.log            written at each start
     installed.txt      marks that the loader was put there by this project
+    session.txt        marks that it is only there for the current play session
     mods\*.dll         code mods
     graphs\*.wmlgraph  node graphs
 ```

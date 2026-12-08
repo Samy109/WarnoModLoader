@@ -40,6 +40,7 @@ struct Action {
     void* user;
 };
 std::vector<Action> g_queue;
+unsigned long long g_last_run = 0;   // when the queue was last emptied
 
 template <class T>
 T Read(const void* base, size_t offset, T fallback) {
@@ -120,6 +121,16 @@ void Configure(const WmlApi* api, const Limits& limits) {
 }
 
 void ForgetMatch() {
+    {
+        // After a gap in AI updates this is a new match: drop what the last one
+        // left queued. An engine created mid-match leaves the queue alone.
+        std::lock_guard<std::mutex> lock(g_queue_mutex);
+        const unsigned long long now = GetTickCount64();
+        if (now - g_last_run > 10000) {
+            g_queue.clear();
+            g_last_run = now;
+        }
+    }
     std::lock_guard<std::mutex> lock(g_state_mutex);
     g_held.clear();
     g_blocked.clear();
@@ -281,6 +292,7 @@ void RunDeferred() {
     {
         std::lock_guard<std::mutex> lock(g_queue_mutex);
         now.swap(g_queue);
+        g_last_run = GetTickCount64();
     }
     for (const Action& action : now) Run(action);
 }
@@ -424,8 +436,7 @@ int Install(const WmlApi* api, const Limits& limits, bool any_mod_loaded) {
         PlaceFamily<h::UnitEffect_Apply, ApplyFamily>();
         PlaceFamily<h::UnitEffect_Remove, RemoveFamily>();
     }
-    if (events::Has(WML_CORRIDOR) || events::Has(WML_LAUNCH) || events::Has(WML_PREPARE) ||
-        events::Has(WML_UNIT_EFFECT))
+    if (any_mod_loaded)      // marks new matches, for held missions, lanes and the queue
         Place<h::Engine_Init>(EngineInit, &g_engine_init);
 
     // Global_Update is also the safe point for deferred actions.

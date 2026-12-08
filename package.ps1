@@ -17,7 +17,7 @@ foreach ($mod in Get-ChildItem "$root\mods" -Directory) {
     Copy-Item "$root\dist\wml\mods\$($mod.Name).dll" "$stage\dist\wml\mods"
 }
 foreach ($file in 'Play with mods.bat', 'play.ps1', 'install.ps1', 'uninstall.ps1', 'find_game.ps1',
-                  'check_match.ps1', 'README.md', 'CONTRIBUTING.md', 'LICENSE') {
+                  'check_match.ps1', 'remove_after.ps1', 'README.md', 'CONTRIBUTING.md', 'LICENSE') {
     Copy-Item "$root\$file" $stage
 }
 Copy-Item "$root\docs" $stage -Recurse

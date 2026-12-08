@@ -8,7 +8,7 @@ $Game = Find-Warno $Game
 $dist = Join-Path $PSScriptRoot 'dist'
 
 if (-not (Test-Path "$Game\WARNO.exe")) { throw "WARNO.exe not found in $Game" }
-if (-not (Test-Path "$dist\XINPUT9_1_0.dll")) { throw 'Run build.ps1 first.' }
+if (-not (Test-Path "$dist\XINPUT9_1_0.dll")) { throw 'dist\XINPUT9_1_0.dll is missing. Run build.ps1, or download the release again.' }
 if (Get-Process WARNO -ErrorAction SilentlyContinue) { throw 'Close WARNO before installing.' }
 
 # Never overwrite an XInput wrapper that some other tool put there.
@@ -21,5 +21,6 @@ New-Item -ItemType Directory -Force "$Game\wml\mods", "$Game\wml\graphs" | Out-N
 Copy-Item "$dist\XINPUT9_1_0.dll" $target -Force
 Copy-Item "$dist\wml\mods\*.dll" "$Game\wml\mods" -Force
 if (-not (Test-Path "$Game\wml\wml.ini")) { Copy-Item "$dist\wml\wml.ini" "$Game\wml\wml.ini" }
+Remove-Item "$Game\wml\session.txt" -ErrorAction SilentlyContinue    # not just for one session
 Set-Content "$Game\wml\installed.txt" "WARNO Mod Loader, installed $(Get-Date -Format s)" -Encoding utf8
 Write-Output "Installed into $Game. Log file after launch: $Game\wml\wml.log"

@@ -15,7 +15,7 @@ doing.
 | `cannot tell multiplayer apart ...; no mods loaded` | the safety check cannot work | the same |
 
 A skipped hook is logged; the rest of the game and other mods carry on. When a loader update
-is out, [update your copy](GETTING_STARTED.md#10-update-the-loader).
+is out, [update your copy](GETTING_STARTED.md#9-update-the-loader).
 
 **One risk remains:** an update may change how a game object is laid out while its functions
 still match. Reading it through `Mission`, `Engine` or `Brain` would then give wrong values.

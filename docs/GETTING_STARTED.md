@@ -44,11 +44,7 @@ powershell -ExecutionPolicy Bypass -File .\build.ps1
 It ends with `Start-up test passed` and `Build OK`. The result is in `dist\`. Nothing has touched
 the game yet.
 
-## 4. Check the game folder
-
-The scripts find WARNO through Steam on their own. Nothing to do here unless they say they cannot.
-
-## 5. Play
+## 4. Play
 
 Close WARNO, then double-click **`Play with mods.bat`**, or run:
 
@@ -57,7 +53,9 @@ powershell -ExecutionPolicy Bypass -File .\play.ps1
 ```
 
 This copies the loader into the game folder, starts WARNO through Steam, waits, and removes the
-loader when you quit. **Leave the window open while you play.**
+loader when you quit. A second, minimised window stands by: if you close the first one early, it
+removes the loader once WARNO is closed. A loader you put in yourself with `install.ps1` is left
+in.
 
 If WARNO is not found through Steam, give its folder (the one containing `WARNO.exe`):
 
@@ -65,7 +63,7 @@ If WARNO is not found through Steam, give its folder (the one containing `WARNO.
 powershell -ExecutionPolicy Bypass -File .\play.ps1 -Game "D:\SteamLibrary\steamapps\common\WARNO"
 ```
 
-## 6. Check that it worked
+## 5. Check that it worked
 
 Open `<WARNO>\wml\wml.log` (the `wml` folder inside the game folder). You should see lines
 ending like these:
@@ -81,7 +79,7 @@ mission to the same log. The main menu runs no AI, so nothing appears until a ma
 
 The log is written afresh at each start of the game.
 
-## 7. Turn on a mod that changes something
+## 6. Turn on a mod that changes something
 
 As installed, no mod changes how the game plays. To try the example, open
 `<WARNO>\wml\wml.ini` in Notepad, set:
@@ -94,7 +92,7 @@ enabled=1
 and play again. The computer plans more attacks, and new attacks wait for units. All settings are
 in the [configuration reference](CONFIGURATION.md).
 
-## 8. Add mods
+## 7. Add mods
 
 | You have | Put it in |
 |---|---|
@@ -105,10 +103,11 @@ in the [configuration reference](CONFIGURATION.md).
 The `wml` folder appears after the first install. A mod DLL is a program that runs inside the
 game with your user rights: only use ones from people you trust, preferably with source.
 
-## 9. Remove
+## 8. Remove
 
 `Play with mods.bat` already removes the loader when you quit, so starting WARNO from Steam runs
-it without mods. If you used `install.ps1`, or the window was closed early:
+it without mods. If you used `install.ps1`, or both windows were closed (or the PC shut down)
+mid-game:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File .\uninstall.ps1
@@ -119,7 +118,7 @@ log) stays; delete it by hand if you want no trace of your settings.
 
 **Uninstall before playing multiplayer.**
 
-## 10. Update the loader
+## 9. Update the loader
 
 Download the new release and extract it to a new folder. Copy across any mods of your own. Your
 `wml.ini`, mods and graphs in the game folder are kept.
