@@ -156,7 +156,14 @@ bool BranchesInto(const uint8_t* src, size_t moved) {
         } else if (op == 0xC3 || op == 0xCC) {
             if (!length) break;
             i += 1;
+        } else if (op == 0xE9) {                                     // jmp rel32
+            if (i + 5 > limit) break;
+            int32_t rel;
+            std::memcpy(&rel, src + i + 1, 4);
+            if (bad(static_cast<ptrdiff_t>(i) + 5 + rel)) return true;
+            i += 5;
         } else if (op == 0x0F && (src[i + 1] & 0xF0) == 0x80) {      // jcc rel32
+            if (i + 6 > limit) break;
             int32_t rel;
             std::memcpy(&rel, src + i + 2, 4);
             if (bad(static_cast<ptrdiff_t>(i) + 6 + rel)) return true;
@@ -233,8 +240,17 @@ bool DecodeInsn(const uint8_t* p, Insn& out) {
 }
 
 bool HookPointer(void** slot, void* detour, void** original, const char** error) {
+    MEMORY_BASIC_INFORMATION mbi{};
+    if (VirtualQuery(slot, &mbi, sizeof mbi) &&
+        (mbi.Protect == PAGE_READWRITE || mbi.Protect == PAGE_EXECUTE_READWRITE)) {
+        if (original) *original = *slot;
+        InterlockedExchangePointer(slot, detour);
+        return true;
+    }
+    const bool exec = mbi.Protect == PAGE_EXECUTE || mbi.Protect == PAGE_EXECUTE_READ ||
+                      mbi.Protect == PAGE_EXECUTE_WRITECOPY;
     DWORD old;
-    if (!VirtualProtect(slot, sizeof(void*), PAGE_READWRITE, &old))
+    if (!VirtualProtect(slot, sizeof(void*), exec ? PAGE_EXECUTE_READWRITE : PAGE_READWRITE, &old))
         return Fail(error, "VirtualProtect failed on pointer slot");
     if (original) *original = *slot;
     InterlockedExchangePointer(slot, detour);

@@ -217,7 +217,16 @@ inline std::vector<Spec> BuildSpecs() {
             s.outputs = {{"mission_type", T::Text}};
         }
         if (def.is_virtual) s.outputs.push_back({"object_type", T::Text});
-        for (const Scalar& scalar : def.scalars) s.outputs.push_back({scalar.name, T::Number});
+        for (const Scalar& scalar : def.scalars) {
+            std::string name = scalar.name;
+            for (const Port& existing : s.outputs) {
+                if (existing.name == name) {
+                    name = "arg_" + name;
+                    break;
+                }
+            }
+            s.outputs.push_back({std::move(name), T::Number});
+        }
         if (*def.result)
             s.outputs.push_back({"result", !std::strcmp(def.result, "bool") ? T::Bool : T::Number});
         out.push_back(std::move(s));
@@ -281,7 +290,8 @@ public:
     void SetFlag(const std::string& name, long long slot, bool v) { Cell(name, slot, [&](Value& c) { c.flag = v; }); }
     void SetText(const std::string& name, long long slot, const char* v) {
         std::lock_guard<std::mutex> lock(mutex_);
-        cells_[{name, slot}].text = texts_.insert(v).first->c_str();    // stable pointer
+        if (cells_.size() < 100000)
+            cells_[{name, slot}].text = texts_.insert(v ? v : "").first->c_str();    // stable pointer
     }
     bool Once(int node) {
         std::lock_guard<std::mutex> lock(mutex_);

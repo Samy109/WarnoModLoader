@@ -7,6 +7,7 @@
 #include <fstream>
 #include <map>
 #include <memory>
+#include <mutex>
 #include <random>
 
 #include <wml/wml.hpp>
@@ -33,6 +34,7 @@ struct Target {
     float x, y;
     uint32_t id;
 };
+std::mutex g_targets_mutex;
 std::map<void*, Target> g_targets;       // where missions are heading, for order_units
 std::atomic<unsigned long long> g_match_start{0};
 std::atomic<long> g_log_budget{20000};          // lines per match
@@ -118,8 +120,10 @@ void OnLocation(const WmlEvent* event, void*) {
     void* mission = reinterpret_cast<void*>(event->args[0]);
     float xy[2];
     if (event->arg_count > 1 && g_api->safe_read(reinterpret_cast<void*>(event->args[1]), xy, sizeof xy) &&
-        (xy[0] || xy[1]))
+        (xy[0] || xy[1])) {
+        std::lock_guard<std::mutex> lock(g_targets_mutex);
         g_targets[mission] = {xy[0], xy[1], Peek<uint32_t>(mission, 0x20)};
+    }
 }
 
 float MissionHealth(void* mission) {
@@ -135,6 +139,7 @@ float MissionHealth(void* mission) {
 }
 
 bool TargetOf(void* mission, float& x, float& y) {
+    std::lock_guard<std::mutex> lock(g_targets_mutex);
     const auto it = g_targets.find(mission);
     if (it == g_targets.end() || it->second.id != Peek<uint32_t>(mission, 0x20)) return false;
     x = it->second.x, y = it->second.y;
@@ -167,8 +172,9 @@ double OfKind(void* mission, int kind, double radius) {
     }
     float x, y;
     if (!wml::mission_center(g_api, mission, x, y)) return 0;
-    static WmlUnit all[2048];
-    const uint32_t n = g_api->list_units(static_cast<uint16_t>(ViewerOf(mission)), all, 2048);
+    std::vector<WmlUnit> all(2048);
+    const uint32_t n = g_api->list_units(static_cast<uint16_t>(ViewerOf(mission)), all.data(),
+                                         static_cast<uint32_t>(all.size()));
     for (uint32_t i = 0; i < n; ++i)
         if (all[i].relation == WML_ENEMY && all[i].seen && wml::distance(x, y, all[i].x, all[i].y) <= radius)
             count += IsKind(all[i].id, kind);
@@ -214,14 +220,14 @@ struct Actions : graph::Host {
     }
     void OrderUnits(int order, double offset_x, double offset_y) override {
         if (!mission || !order) return;
-        const auto it = g_targets.find(mission);
-        if (it == g_targets.end() || it->second.id != Peek<uint32_t>(mission, 0x20)) {
+        float tx, ty;
+        if (!TargetOf(mission, tx, ty)) {
             Log("no target known for this mission yet, so no order given");
             return;
         }
         wml::order_mission(g_api, mission, static_cast<wml::Order>(order),
-                           static_cast<float>(it->second.x + offset_x),
-                           static_cast<float>(it->second.y + offset_y));
+                           static_cast<float>(tx + offset_x),
+                           static_cast<float>(ty + offset_y));
     }
 };
 
@@ -272,7 +278,8 @@ void OnEvent(const WmlEvent* event, void* user) {
         outputs[next++].text = object_type.c_str();
     }
     for (const graph::Scalar& scalar : def.scalars) {
-        const uint64_t bits = event->args[scalar.argument];
+        const uint64_t bits =
+            scalar.argument >= 0 && scalar.argument < event->arg_count ? event->args[scalar.argument] : 0;
         double number;
         if (scalar.type[0] == 'f') {
             float f;
@@ -304,6 +311,10 @@ void OnMatchStart(const WmlEvent*, void*) {
     if (now - g_match_start.load() < 10000) return;
     g_match_start = now;
     g_log_budget = 20000;
+    {
+        std::lock_guard<std::mutex> lock(g_targets_mutex);
+        g_targets.clear();
+    }
     for (auto& loaded : g_graphs) loaded->memory.Clear();
 }
 

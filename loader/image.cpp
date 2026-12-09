@@ -206,7 +206,9 @@ std::vector<int> ParsePattern(const char* text) {
             while (*text == '?') ++text;
         } else {
             char* end;
-            out.push_back(static_cast<int>(std::strtoul(text, &end, 16)));
+            const unsigned long byte = std::strtoul(text, &end, 16);
+            if (end == text || byte > 0xFF) return {};
+            out.push_back(static_cast<int>(byte));
             text = end;
         }
     }
@@ -402,6 +404,7 @@ bool ObjectClass(const void* obj, char* out, size_t out_size) {
 bool ObjectIsA(const void* obj, const char* class_name) {
     Locator col;
     if (!class_name || !LocatorOf(obj, col)) return false;
+    if (class_name[0] == '.' && std::strlen(class_name) <= 4) return false;
     const std::string tail =
         class_name[0] == '.' ? std::string(class_name + 4) : MangleTail(class_name);
     const auto* chd = reinterpret_cast<const uint32_t*>(g_base + col.hierarchy_rva);

@@ -9,7 +9,7 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot\find_game.ps1"
-$Game = Find-Warno $Game
+$Game = (Find-Warno $Game).TrimEnd('\', '/')
 
 if (-not (Test-Path "$PSScriptRoot\dist\XINPUT9_1_0.dll")) {
     if (-not (Test-Path "$PSScriptRoot\build.ps1")) {
