@@ -86,6 +86,59 @@ struct Spec {
     bool exec_in() const { return kind == Kind::Flow || kind == Kind::Action; }
 };
 
+// Ready-made forms of a question, an order or a game rule. The editor lists the same ids.
+// what: 0 enemies nearby, 1 enemies at target, 2 health %, 3 units, 4 minutes, 5 distance in thousands,
+//       6 chance %, 7 own units of a kind, 8 enemies of a kind nearby
+struct CheckPreset { const char* id; int what; bool less; int kind; };
+inline constexpr CheckPreset kChecks[] = {
+    {"if_enemies_near", 0, false, 0},    {"if_enemies_few", 0, true, 0},
+    {"if_target_defended", 1, false, 0}, {"if_target_open", 1, true, 0},
+    {"if_health_below", 2, true, 0},     {"if_health_above", 2, false, 0},
+    {"if_units_below", 3, true, 0},      {"if_units_above", 3, false, 0},
+    {"if_after_minute", 4, false, 0},    {"if_before_minute", 4, true, 0},
+    {"if_target_far", 5, false, 0},      {"if_target_close", 5, true, 0},
+    {"if_chance", 6, false, 0},
+    {"if_have_infantry", 7, false, 2},   {"if_have_armour", 7, false, 5},
+    {"if_have_helicopters", 7, false, 1},
+    {"if_enemy_infantry", 8, false, 2},  {"if_enemy_armour", 8, false, 5},
+    {"if_enemy_helicopters", 8, false, 1}, {"if_enemy_planes", 8, false, 0}};
+
+struct OrderPreset { const char* id; const char* order; int kind; };   // kind -1 = every unit
+inline constexpr OrderPreset kOrders[] = {
+    {"do_attack_target", "MoveAndAttack", -1},      {"do_rush_target", "FastMoveAndAttack", -1},
+    {"do_careful_advance", "SmartMoveAndAttack", -1}, {"do_move_target", "Move", -1},
+    {"do_quick_move", "QuickMove", -1},             {"do_stop", "Stop", -1},
+    {"do_smoke_target", "ShootOnPositionSmoke", -1}, {"do_shell_target", "ShootOnPosition", -1},
+    {"do_smoke_self", "ShootDefensiveSmoke", -1},   {"do_assault_town", "AssaultDistrict", -1},
+    {"do_enter_buildings", "EnterDistrict", -1},    {"do_unload", "UnloadAtPosition", -1},
+    {"do_infantry_attack", "MoveAndAttack", 2},     {"do_infantry_buildings", "EnterDistrict", 2},
+    {"do_armour_lead", "FastMoveAndAttack", 5},     {"do_armour_shell", "ShootOnPosition", 5},
+    {"do_vehicles_attack", "MoveAndAttack", 6},     {"do_helicopters_strike", "MoveAndAttack", 1},
+    {"do_command_hold", "Stop", 4},                 {"do_supply_hold", "Stop", 3}};
+
+// mode: 0 percent of the missions of that kind, 1 none for N minutes, 2 attacks launch only after minute N
+struct RulePreset { const char* id; int mode; const char* part; };
+inline constexpr RulePreset kRules[] = {
+    {"simple_more_defences", 0, "Defense"},  {"simple_more_airstrikes", 0, "AirStrike"},
+    {"simple_more_artillery", 0, "Artillery"}, {"simple_more_recon", 0, "AirReco"},
+    {"simple_quiet_start", 1, "Attack"},     {"simple_launch_after", 2, "Attack"}};
+
+inline const CheckPreset* FindCheck(const std::string& id) {
+    for (const CheckPreset& c : kChecks)
+        if (id == c.id) return &c;
+    return nullptr;
+}
+inline const OrderPreset* FindOrder(const std::string& id) {
+    for (const OrderPreset& o : kOrders)
+        if (id == o.id) return &o;
+    return nullptr;
+}
+inline const RulePreset* FindRule(const std::string& id) {
+    for (const RulePreset& r : kRules)
+        if (id == r.id) return &r;
+    return nullptr;
+}
+
 inline std::vector<Spec> BuildSpecs() {
     using T = Type;
     std::vector<Spec> out;
@@ -195,6 +248,10 @@ inline std::vector<Spec> BuildSpecs() {
     rule("simple_damage", T::Number, 0);
     rule("simple_caution", T::Number, 0);
     rule("simple_command", T::Bool, 0);
+    for (const CheckPreset& c : kChecks)
+        step(c.id, Kind::Flow, {{"value", T::Number}}, {"true", "false"}, kState);
+    for (const OrderPreset& o : kOrders) step(o.id, Kind::Action, {}, {"then"}, kState);
+    for (const RulePreset& r : kRules) rule(r.id, T::Number, 0);
     // rules
     rule("rule_mission_count", T::Number, kCurrent | kMissionType | kPlayer);
     rule("rule_block_mission", T::Bool, kMissionType | kPlayer);
@@ -768,6 +825,27 @@ inline std::string Text(double number) {
     return out;
 }
 
+// One question about the mission. Something unknown is neither more nor less than anything.
+inline bool Ask(int what, bool less, int kind, double limit, const Facts& facts) {
+    constexpr double near_enough = 80000;
+    double have = -1;
+    switch (what) {
+        case 0:
+        case 1: have = facts.enemies ? facts.enemies(facts.enemies_context, near_enough, what == 1) : 0; break;
+        case 2: have = facts.mission_health < 0 ? -1 : facts.mission_health * 100; break;
+        case 3: have = facts.units; break;
+        case 4: have = facts.match_seconds / 60; break;
+        case 5: have = facts.mission_distance < 0 ? -1 : facts.mission_distance / (kind < 0 ? 1 : 1000); break;
+        case 6: return facts.random_percent && facts.random_percent() < limit;
+        case 7:
+        case 8:
+            have = facts.of_kind ? facts.of_kind(facts.enemies_context, kind, what == 7 ? -1 : near_enough) : 0;
+            break;
+    }
+    if (have < 0) return false;
+    return less ? have < limit : have > limit;
+}
+
 inline void Execute(const Node& node, const Facts& facts, Host& host, int& budget) {
     if (--budget < 0) return;
     const std::string& id = node.spec->id;
@@ -778,28 +856,11 @@ inline void Execute(const Node& node, const Facts& facts, Host& host, int& budge
     if (id == "branch") then(Read(node, 0, facts).flag ? 0 : 1);
     else if (id == "if_mission")
         then(std::strstr(facts.mission_type, MissionPart(node.param("type"))) ? 0 : 1);
-    else if (id == "if_check") {
-        const int what = CheckNumber(node.param("what"));
-        const double limit = Read(node, 0, facts).number;
-        double have = -1;
-        if (what == 0 || what == 1) {
-            // "nearby" is within 80,000 map units of the units or of the target
-            have = facts.enemies ? facts.enemies(facts.enemies_context, 80000, what == 1) : 0;
-        } else if (what == 2) {
-            have = facts.mission_health < 0 ? -1 : facts.mission_health * 100;
-        } else if (what == 3) {
-            have = facts.units;
-        } else if (what == 4) {
-            have = facts.match_seconds / 60;
-        } else if (what == 5) {
-            have = facts.mission_distance;
-        }
-        bool yes;
-        if (what == 6) yes = facts.random_percent && facts.random_percent() < limit;
-        else if (have < 0) yes = false;                    // unknown: neither more nor less
-        else yes = CompareNumber(node.param("compare")) == 0 ? have > limit : have < limit;
-        then(yes ? 0 : 1);
-    }
+    else if (id == "if_check")
+        then(Ask(CheckNumber(node.param("what")), CompareNumber(node.param("compare")) == 1, -1,
+                 Read(node, 0, facts).number, facts) ? 0 : 1);
+    else if (const CheckPreset* check = FindCheck(id))
+        then(Ask(check->what, check->less, check->kind, Read(node, 0, facts).number, facts) ? 0 : 1);
     else if (id == "sequence") { then(0); then(1); then(2); }
     else if (id == "do_once") { if (memory && memory->Once(node.id)) then(0); }
     else if (id == "every_nth") { if (memory && memory->EveryNth(node.id, Read(node, 0, facts).number)) then(0); }
@@ -813,6 +874,10 @@ inline void Execute(const Node& node, const Facts& facts, Host& host, int& budge
         else if (id == "repeat_mission") host.RepeatMission();
         else if (id == "do_flank")
             host.Flank(SideNumber(node.param("side")), WidthNumber(node.param("width")));
+        else if (const OrderPreset* give = FindOrder(id)) {
+            if (give->kind < 0) host.OrderUnits(OrderNumber(give->order), 0, 0);
+            else host.OrderKind(OrderNumber(give->order), give->kind, 0, 0);
+        }
         else if (id == "order_kind")
             host.OrderKind(OrderNumber(node.param("order")), KindNumber(node.param("kind")),
                            Read(node, 0, facts).number, Read(node, 1, facts).number);

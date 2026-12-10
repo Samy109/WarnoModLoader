@@ -64,6 +64,21 @@ Each of these is a whole thought, with its choices stored as settings.
 Minutes into the match, Distance to target, Chance %. `compare` is `more than` or `less than`.
 `type` is one of: Any mission, An attack, A defence, An air strike, Artillery, Air reconnaissance,
 Supply, Capturing a point. `side` is West, East, South or North; `width` is Narrow, Medium or Wide.
+Ready-made forms take only a number (`value`), or nothing:
+
+- questions: `if_enemies_near`, `if_enemies_few`, `if_target_defended`, `if_target_open`,
+  `if_health_below`, `if_health_above`, `if_units_below`, `if_units_above`, `if_after_minute`,
+  `if_before_minute`, `if_target_far`, `if_target_close` (thousands of map units), `if_chance`,
+  `if_have_infantry`, `if_have_armour`, `if_have_helicopters`, `if_enemy_infantry`,
+  `if_enemy_armour`, `if_enemy_helicopters`, `if_enemy_planes`
+- orders, to the mission's target: `do_attack_target`, `do_rush_target`, `do_careful_advance`,
+  `do_move_target`, `do_quick_move`, `do_stop`, `do_smoke_target`, `do_shell_target`,
+  `do_smoke_self`, `do_assault_town`, `do_enter_buildings`, `do_unload`, `do_infantry_attack`,
+  `do_infantry_buildings`, `do_armour_lead`, `do_armour_shell`, `do_vehicles_attack`,
+  `do_helicopters_strike`, `do_command_hold`, `do_supply_hold`
+- game rules: `simple_more_defences`, `simple_more_airstrikes`, `simple_more_artillery`,
+  `simple_more_recon` (percent), `simple_quiet_start`, `simple_launch_after` (minutes)
+
 These are new and have not all been tried in a match.
 
 ## Missions of your own

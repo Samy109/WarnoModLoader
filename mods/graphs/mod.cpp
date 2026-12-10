@@ -206,6 +206,21 @@ int SimpleVeto(const WmlDecisionInfo* info, void* user) {
     }
     return info->extra != 0 && std::strstr(cls, "Attack") && Peek<uint32_t>(info->subject, 0x78) < number;
 }
+// ---- ready-made game rules -------------------------------------------------------
+float PresetCount(const WmlDecisionInfo* info, float value, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    const graph::RulePreset* preset = graph::FindRule(binding.node->spec->id);
+    if (!preset || !info->subject_class || !std::strstr(info->subject_class, preset->part)) return value;
+    return static_cast<float>(value * graph::Decide(*binding.node, BaseFacts(binding)).number / 100);
+}
+int PresetVeto(const WmlDecisionInfo* info, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    const graph::RulePreset* preset = graph::FindRule(binding.node->spec->id);
+    if (!preset || !info->subject_class || !std::strstr(info->subject_class, preset->part)) return 0;
+    const graph::Facts facts = BaseFacts(binding);
+    return facts.match_seconds < graph::Decide(*binding.node, facts).number * 60;
+}
+
 int ClaimAttack(void* mission, void* user) {
     Binding& binding = *static_cast<Binding*>(user);
     return std::strstr(TypeOfClass(mission).c_str(), "Attack") &&
@@ -370,6 +385,10 @@ bool Register(Binding& binding) {
         type.user = &binding;
         return wml::custom_mission(g_api, type);
     }
+    if (const graph::RulePreset* preset = graph::FindRule(id)) {
+        if (preset->mode == 0) return g_api->adjust(WML_MISSION_COUNT, PresetCount, &binding);
+        return g_api->veto(preset->mode == 1 ? WML_MISSION_TYPE : WML_LAUNCH, PresetVeto, &binding);
+    }
     if (id == "simple_more_attacks") return g_api->adjust(WML_MISSION_COUNT, SimpleAdjust, &binding);
     if (id == "simple_damage") return g_api->adjust(WML_DAMAGE, SimpleAdjust, &binding);
     if (id == "simple_caution") return g_api->adjust(WML_PATH_COST, SimpleAdjust, &binding);
@@ -453,7 +472,8 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
     bool orders = false;
     for (const auto& loaded : g_graphs)
         for (const auto& node : loaded->graph.nodes)
-            orders = orders || node.second.spec->id == "if_check" || node.second.spec->id == "do_flank" ||
+            orders = orders || node.second.spec->id == "if_check" || graph::FindCheck(node.second.spec->id) ||
+                     node.second.spec->id == "do_flank" || graph::FindOrder(node.second.spec->id) ||
                      node.second.spec->id == "order_units" ||
                      node.second.spec->id == "mission_distance" ||
                      node.second.spec->id == "enemies_at_target" || node.second.spec->id == "order_kind";

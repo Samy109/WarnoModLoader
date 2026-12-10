@@ -402,6 +402,59 @@ static void GraphTests() {
     CHECK(memory.EveryNth(1, 3) == false && !memory.EveryNth(1, 3) && memory.EveryNth(1, 3));
     CHECK(memory.Cooled(2, 10, 5) && !memory.Cooled(2, 12, 5) && memory.Cooled(2, 16, 5));
 
+    // The ready-made questions and orders do what their names say.
+    {
+        struct Orders : Recorder {
+            std::string last;
+            void OrderUnits(int order, double, double) override { last = "all " + std::to_string(order); }
+            void OrderKind(int order, int kind, double, double) override {
+                last = std::to_string(kind) + " " + std::to_string(order);
+            }
+        };
+        graph::Facts f;
+        f.memory = &memory;
+        f.units = 8;
+        f.mission_health = 0.3;
+        f.mission_distance = 50000;
+        f.match_seconds = 600;
+        f.enemies = [](void*, double, bool at_target) { return at_target ? 0.0 : 6.0; };
+        f.of_kind = [](void*, int kind, double radius) { return radius < 0 && kind == 2 ? 4.0 : 0.0; };
+        const auto asks = [&](const char* preset, double value) {
+            graph::Graph one;
+            std::string why;
+            if (!Loads("node 1 on_Mission_Initialize\nnode 2 " + std::string(preset) + " value=" +
+                           std::to_string(value) + "\nnode 3 cancel_mission\nlink 1 then 2 exec\nlink 2 true 3 exec\n",
+                       one, why) || one.events.empty()) {
+                std::printf("preset %s: %s\n", preset, why.c_str());
+                CHECK(false);
+                return false;
+            }
+            Orders host;
+            graph::Fire(*one.events[0], f, host);
+            return host.cancels == 1;
+        };
+        CHECK(asks("if_enemies_near", 5) && !asks("if_enemies_near", 6) && asks("if_enemies_few", 7));
+        CHECK(!asks("if_target_defended", 0) && asks("if_target_open", 1));
+        CHECK(asks("if_health_below", 40) && !asks("if_health_above", 40));
+        CHECK(asks("if_units_above", 7) && asks("if_units_below", 9));
+        CHECK(asks("if_after_minute", 9) && !asks("if_before_minute", 9));
+        CHECK(asks("if_target_far", 40) && asks("if_target_close", 60));
+        CHECK(asks("if_have_infantry", 0) && !asks("if_have_armour", 0) && !asks("if_enemy_armour", 0));
+        for (const graph::CheckPreset& c : graph::kChecks) asks(c.id, 1);
+        for (const graph::OrderPreset& o : graph::kOrders) {
+            graph::Graph one;
+            std::string why;
+            CHECK(graph::OrderNumber(o.order) != 0);
+            CHECK(Loads("node 1 on_Mission_Initialize\nnode 2 " + std::string(o.id) + "\nlink 1 then 2 exec\n", one, why));
+            if (one.events.empty()) continue;
+            Orders host;
+            graph::Fire(*one.events[0], f, host);
+            const int order = graph::OrderNumber(o.order);
+            CHECK(host.last == (o.kind < 0 ? "all " + std::to_string(order)
+                                           : std::to_string(o.kind) + " " + std::to_string(order)));
+        }
+    }
+
     // Every named hook has an event node.
     size_t events = 0;
     for (const graph::Spec& spec : graph::Specs()) events += spec.kind == graph::Kind::Event;
