@@ -26,6 +26,7 @@ void CreateMission(void* brain, void* descriptor);
 bool AddMissionType(const WmlMissionType& type);
 void ResetMissionTypes();
 void OrderUnits(const uint32_t* unit_ids, uint32_t count, int order, float x, float y, float z);
+int HoldUnits(void* mission, const uint32_t* unit_ids, uint32_t count);
 int UnitHealth(uint32_t unit_id, float* damage, float* max_damage);
 int UnitInfo(uint32_t unit_id, uint16_t viewer, WmlUnit* out);
 uint32_t ListUnits(uint16_t viewer, WmlUnit* out, uint32_t room);

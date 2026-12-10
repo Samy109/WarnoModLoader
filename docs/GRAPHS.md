@@ -52,13 +52,13 @@ Each of these is a whole thought, with its choices stored as settings.
 |---|---|---|
 | `if_check` | `what`, `compare`, `value` input | goes on along `true` or `false` |
 | `if_mission` | `type` | `true` for that kind of mission |
-| `do_flank` | `side`, `width` | attacks from beside the target (needs `simple_command`) |
+| `do_flank` | `side`, `width` | attacks from beside the target |
 | `simple_more_attacks` | percent | scales how many attacks the computer asks for |
 | `simple_wait_for` | units | an attack waits for that many units |
 | `simple_ban` | minutes (0 = always), `type` | no missions of that kind |
 | `simple_damage` | percent | scales every hit |
 | `simple_caution` | percent | scales route cost |
-| `simple_command` | yes/no | the graph, not the game, orders attack units |
+| `simple_command` | yes/no | the game orders no attack unit at all (rarely needed) |
 
 `what` is one of: Enemies nearby, Enemies at the target, Mission health %, Units in the mission,
 Minutes into the match, Distance to target, Chance %. `compare` is `more than` or `less than`.
@@ -78,6 +78,10 @@ Ready-made forms take only a number (`value`), or nothing:
   `do_helicopters_strike`, `do_command_hold`, `do_supply_hold`
 - game rules: `simple_more_defences`, `simple_more_airstrikes`, `simple_more_artillery`,
   `simple_more_recon` (percent), `simple_quiet_start`, `simple_launch_after` (minutes)
+
+An order node holds the units it orders: the game's own orders to them are dropped until they leave
+the mission, while its other units carry on. The same order to a mission is sent at most every 15
+seconds.
 
 These are new and have not all been tried in a match.
 

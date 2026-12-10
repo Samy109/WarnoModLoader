@@ -49,6 +49,7 @@ struct Owned {
 };
 std::map<void*, Owned> g_owned;                 // AI thread only
 std::map<uint32_t, void*> g_claimed;            // unit index -> owning mission
+std::map<uint32_t, std::pair<void*, uint32_t>> g_ordered;   // unit index -> mission and its id
 struct Orders {
     std::vector<uint32_t> units;
     int order;
@@ -149,6 +150,7 @@ void ForgetMatch() {
             g_orders_logged = g_dropped = 0;
             g_owned.clear();
             g_claimed.clear();
+            g_ordered.clear();
             g_created = 0;
             g_last_run = now;
         }
@@ -380,6 +382,15 @@ uint64_t OnAiOrder(void* queue, const uint8_t* request, uint64_t flag) {
         }
         g_claimed.erase(it);
     }
+    const auto held = g_ordered.find(Read<uint32_t>(request, 0x20, 0xFFFFFFFF) & 0x3FFFFFFF);
+    if (held != g_ordered.end()) {
+        void* mission = held->second.first;
+        if (Read<uint32_t>(mission, 0x20, 0) == held->second.second) {
+            for (uint32_t id : UnitsOf(mission))
+                if ((id & 0x3FFFFFFF) == held->first) return 1;  // still held: "done"
+        }
+        g_ordered.erase(held);                                   // left the mission
+    }
     return g_ai_order(queue, request, flag);
 }
 
@@ -558,6 +569,14 @@ void ResetMissionTypes() {
     g_types.clear();
     g_owned.clear();
     g_claimed.clear();
+    g_ordered.clear();
+}
+
+int HoldUnits(void* mission, const uint32_t* unit_ids, uint32_t count) {
+    if (!g_ai_order || !mission || !unit_ids) return 0;
+    const uint32_t id = Read<uint32_t>(mission, 0x20, 0);
+    for (uint32_t i = 0; i < count && i < 512; ++i) g_ordered[unit_ids[i] & 0x3FFFFFFF] = {mission, id};
+    return 1;
 }
 
 void OrderUnits(const uint32_t* unit_ids, uint32_t count, int order, float x, float y, float z) {

@@ -228,6 +228,25 @@ int ClaimAttack(void* mission, void* user) {
 }
 
 // ---- events ------------------------------------------------------------------
+// The same order to the same mission is not sent again for a while: "under way" fires constantly.
+std::map<uint64_t, ULONGLONG> g_sent;
+bool JustSent(void* mission, int order, int kind) {
+    const uint64_t key = (static_cast<uint64_t>(Peek<uint32_t>(mission, 0x20)) << 32) |
+                         (static_cast<uint32_t>(order) << 8) | static_cast<uint32_t>(kind + 1);
+    const ULONGLONG now = GetTickCount64();
+    ULONGLONG& at = g_sent[key];
+    if (at && now - at < 15000) return true;
+    at = now;
+    return false;
+}
+void HoldAll(void* mission) {
+    for (uint32_t i = 0; i < wml::Mission(mission).UnitCount() && i < 128; ++i) {
+        const uint32_t id = wml::mission_unit(g_api, mission, i);
+        wml::hold_units(g_api, mission, &id, 1);
+    }
+}
+int Never(void*, void*) { return 0; }
+
 struct Actions : graph::Host {
     const Binding& binding;
     void* mission;
@@ -250,6 +269,8 @@ struct Actions : graph::Host {
         if (!mission || !order || !wml::mission_center(g_api, mission, x, y) ||
             !wml::enemies_near(g_api, ViewerOf(mission), x, y, static_cast<float>(radius), &enemy))
             return;
+        if (JustSent(mission, order, -1)) return;
+        HoldAll(mission);
         wml::order_mission(g_api, mission, static_cast<wml::Order>(order), enemy.x, enemy.y);
     }
     void Flank(int side, int width) override {
@@ -267,7 +288,8 @@ struct Actions : graph::Host {
             const uint32_t id = wml::mission_unit(g_api, mission, i);
             if (IsKind(id, kind)) ids.push_back(id);
         }
-        if (!ids.empty())
+        if (!ids.empty() && !JustSent(mission, order, kind) &&
+            wml::hold_units(g_api, mission, ids.data(), static_cast<uint32_t>(ids.size())))
             wml::order_units(g_api, ids.data(), static_cast<uint32_t>(ids.size()), static_cast<wml::Order>(order),
                              static_cast<float>(x + offset_x), static_cast<float>(y + offset_y));
     }
@@ -278,6 +300,8 @@ struct Actions : graph::Host {
             Log("no target known for this mission yet, so no order given");
             return;
         }
+        if (JustSent(mission, order, -1)) return;
+        HoldAll(mission);
         wml::order_mission(g_api, mission, static_cast<wml::Order>(order),
                            static_cast<float>(tx + offset_x),
                            static_cast<float>(ty + offset_y));
@@ -364,6 +388,7 @@ void OnMatchStart(const WmlEvent*, void*) {
     if (now - g_match_start.load() < 10000) return;
     g_match_start = now;
     g_log_budget = 20000;
+    g_sent.clear();
     {
         std::lock_guard<std::mutex> lock(g_targets_mutex);
         g_targets.clear();
@@ -477,6 +502,22 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
                      node.second.spec->id == "order_units" ||
                      node.second.spec->id == "mission_distance" ||
                      node.second.spec->id == "enemies_at_target" || node.second.spec->id == "order_kind";
+    // Giving orders needs the loader to be able to hold units. This type takes over nothing;
+    // registering it is what puts that in place.
+    bool commands = false;
+    for (const auto& loaded : g_graphs)
+        for (const auto& node : loaded->graph.nodes) {
+            const std::string& id = node.second.spec->id;
+            commands = commands || graph::FindOrder(id) || id == "do_flank" || id.rfind("order_", 0) == 0;
+        }
+    if (commands && api->api_version >= 10) {
+        static WmlMissionType type{};
+        type.host = "Attack";
+        type.claim = Never;
+        type.update = Never;
+        wml::custom_mission(api, type);
+    }
+    orders = orders || commands;
     if (orders && !api->watch("Mission_GetLocation", WML_AFTER, OnLocation, nullptr)) return 0;
     if (!g_graphs.empty() && !api->watch("Engine_Init", WML_BEFORE, OnMatchStart, nullptr)) return 0;
     return 1;

@@ -224,6 +224,11 @@ inline void order_units(const WmlApi* api, const uint32_t* ids, uint32_t count, 
         api->order_units(ids, count, static_cast<int>(order), x, y, z);
 }
 
+// Keep the game from re-ordering some of a mission's units.
+inline bool hold_units(const WmlApi* api, void* mission, const uint32_t* ids, uint32_t count) {
+    return api->api_version >= 10 && api->hold_units(mission, ids, count);
+}
+
 // Order every unit of a mission.
 inline void order_mission(const WmlApi* api, void* mission, Order order, float x, float y,
                           float z = 0) {

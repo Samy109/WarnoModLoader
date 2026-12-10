@@ -67,7 +67,7 @@ object's class name.
 
 | Member | Does |
 |---|---|
-| `struct_size`, `api_version` | of the running loader; this release is version 9 |
+| `struct_size`, `api_version` | of the running loader; this release is version 10 |
 | `log(level, format, ...)` | write to `wml.log`; levels `WML_DEBUG`, `WML_INFO`, `WML_WARN`, `WML_ERROR` |
 | `config_int(section, key, fallback)` | read a number from `wml.ini` |
 | `config_string(section, key, fallback, out, size)` | read text |
@@ -85,6 +85,7 @@ object's class name.
 | `order_units(ids, count, order, x, y, z)` | order the computer's units |
 | `unit_info(id, viewer, &unit)`, `list_units(viewer, units, room)` | position, owner, relation, sight, health |
 | `unit_kind(id, &kind)` (`wml::unit_kind`) | [what a unit is](CUSTOM_MISSIONS.md#what-a-unit-is) |
+| `hold_units(mission, ids, count)` (`wml::hold_units`) | keep the game from re-ordering these units while they are in the mission |
 | `hook_vslot(class, offset, slot, detour, &original)` | raw hook on a class method |
 | `hook_function(rva, detour, &original)` | raw hook on a function |
 | `observe_function`, `observe_vslot`, `observe_matching` | [hooks without a signature](HOOK_ANYTHING.md) |

@@ -14,7 +14,7 @@
 #include <stddef.h>
 #include <stdint.h>
 
-#define WML_API_VERSION 9u
+#define WML_API_VERSION 10u
 
 #ifdef __cplusplus
 #define WML_EXPORT extern "C" __declspec(dllexport)
@@ -238,6 +238,13 @@ typedef struct WmlApi {
 
     /* ---- api_version >= 9: AI thread only; tested game build only. */
     int (*unit_kind)(uint32_t unit_id, WmlKind* out);
+
+    /* ---- api_version >= 10: AI thread only.
+     * Drop the computer's own orders to these units while they stay in `mission`,
+     * so an order you give them sticks; its other units carry on as usual. Needs a
+     * custom mission type registered (one that never claims will do). Returns 0
+     * otherwise. */
+    int (*hold_units)(void* mission, const uint32_t* unit_ids, uint32_t count);
 } WmlApi;
 
 typedef int (*WmlModInitFn)(const WmlApi* api);
