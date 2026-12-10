@@ -60,6 +60,11 @@ T Peek(const void* base, size_t offset) {
     return value;
 }
 
+std::string TypeOfClass(const void* object) {
+    char name[200];
+    return wml::ai::ShortClass(g_api, object, name, sizeof name);
+}
+
 std::string TypeOf(const void* object) {
     char name[200];
     return graph::FriendlyType(wml::ai::ShortClass(g_api, object, name, sizeof name));
@@ -181,6 +186,32 @@ double OfKind(void* mission, int kind, double radius) {
     return count;
 }
 
+// ---- one-node game rules ---------------------------------------------------------
+float SimpleAdjust(const WmlDecisionInfo* info, float value, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    const double percent = graph::Decide(*binding.node, BaseFacts(binding)).number;
+    if (binding.node->spec->id == "simple_more_attacks" &&
+        !(info->subject_class && std::strstr(info->subject_class, "Attack")))
+        return value;
+    return static_cast<float>(value * percent / 100);
+}
+int SimpleVeto(const WmlDecisionInfo* info, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    const graph::Facts facts = BaseFacts(binding);
+    const double number = graph::Decide(*binding.node, facts).number;
+    const char* cls = info->subject_class ? info->subject_class : "";
+    if (binding.node->spec->id == "simple_ban") {
+        const char* part = graph::MissionPart(binding.node->param("type"));
+        return part && *part && std::strstr(cls, part) && (number <= 0 || facts.match_seconds < number * 60);
+    }
+    return info->extra != 0 && std::strstr(cls, "Attack") && Peek<uint32_t>(info->subject, 0x78) < number;
+}
+int ClaimAttack(void* mission, void* user) {
+    Binding& binding = *static_cast<Binding*>(user);
+    return std::strstr(TypeOfClass(mission).c_str(), "Attack") &&
+           graph::Decide(*binding.node, BaseFacts(binding)).flag;
+}
+
 // ---- events ------------------------------------------------------------------
 struct Actions : graph::Host {
     const Binding& binding;
@@ -205,6 +236,13 @@ struct Actions : graph::Host {
             !wml::enemies_near(g_api, ViewerOf(mission), x, y, static_cast<float>(radius), &enemy))
             return;
         wml::order_mission(g_api, mission, static_cast<wml::Order>(order), enemy.x, enemy.y);
+    }
+    void Flank(int side, int width) override {
+        static const float reach[] = {30000, 80000, 150000};
+        if (side < 0 || width < 0) return;
+        const float x = side == 0 ? -reach[width] : side == 1 ? reach[width] : 0;
+        const float y = side == 2 ? -reach[width] : side == 3 ? reach[width] : 0;
+        OrderUnits(graph::OrderNumber("MoveAndAttack"), x, y);
     }
     void OrderKind(int order, int kind, double offset_x, double offset_y) override {
         float x, y;
@@ -332,6 +370,19 @@ bool Register(Binding& binding) {
         type.user = &binding;
         return wml::custom_mission(g_api, type);
     }
+    if (id == "simple_more_attacks") return g_api->adjust(WML_MISSION_COUNT, SimpleAdjust, &binding);
+    if (id == "simple_damage") return g_api->adjust(WML_DAMAGE, SimpleAdjust, &binding);
+    if (id == "simple_caution") return g_api->adjust(WML_PATH_COST, SimpleAdjust, &binding);
+    if (id == "simple_ban") return g_api->veto(WML_MISSION_TYPE, SimpleVeto, &binding);
+    if (id == "simple_wait_for") return g_api->veto(WML_LAUNCH, SimpleVeto, &binding);
+    if (id == "simple_command") {
+        WmlMissionType type{};
+        type.host = "Attack";
+        type.claim = ClaimAttack;
+        type.update = Keep;
+        type.user = &binding;
+        return wml::custom_mission(g_api, type);
+    }
     if (id == "rule_mission_count") return g_api->adjust(WML_MISSION_COUNT, Adjust, &binding);
     if (id == "rule_damage") return g_api->adjust(WML_DAMAGE, Adjust, &binding);
     if (id == "rule_danger") return g_api->adjust(WML_DANGER, Adjust, &binding);
@@ -402,7 +453,8 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
     bool orders = false;
     for (const auto& loaded : g_graphs)
         for (const auto& node : loaded->graph.nodes)
-            orders = orders || node.second.spec->id == "order_units" ||
+            orders = orders || node.second.spec->id == "if_check" || node.second.spec->id == "do_flank" ||
+                     node.second.spec->id == "order_units" ||
                      node.second.spec->id == "mission_distance" ||
                      node.second.spec->id == "enemies_at_target" || node.second.spec->id == "order_kind";
     if (orders && !api->watch("Mission_GetLocation", WML_AFTER, OnLocation, nullptr)) return 0;

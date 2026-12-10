@@ -5,7 +5,7 @@ only install ones from people you trust.
 
 ## The quick way
 
-- **Graphs, and mods you imported:** in UltiMod's Node Editor, **Share mods**, then an Export entry.
+- **Graphs, and mods you imported:** in UltiMod's Node Editor, **Export**.
 - **A C++ mod you wrote:** `powershell -ExecutionPolicy Bypass -File .\share.ps1 mymod`. It builds
   the mod and puts `mymod.zip` (with source, licence and `mods\mymod\mymod.ini` if you have one) in
   your Downloads.
@@ -30,9 +30,12 @@ The settings file and its `[section]` must have the same name as the DLL. Never 
 
 ## How players install it
 
-**With WARNO UltiMod** (easiest): Node Editor, **Share mods**, **Import a shared mod**, pick the
-zip, `.dll` or `.wmlgraph`, then **Play with mods**. Settings are added to `wml.ini` the first
-time; edit them there afterwards. Remove a code mod from the same button.
+**With WARNO UltiMod** (easiest): Node Editor, **Import**, pick the zip, `.dll` or `.wmlgraph`,
+press **Add to game**, then start WARNO from Steam. Settings are added to `wml.ini` the first
+time; edit them there afterwards. Remove a code mod from the **Export** button's menu.
+
+UltiMod checks what it imports. It refuses programs and scripts, packed libraries, and code mods
+that use the network, start programs or touch accounts, so keep a mod to what a game mod needs.
 
 **With the loader alone:** run `Play with mods.bat` once so the folders exist, then:
 

@@ -10,8 +10,8 @@ The format is plain text, so you can also write it by hand.
 
 ## Using a graph
 
-1. [Build and install](GETTING_STARTED.md) the loader (UltiMod users: press **Play with mods**
-   and skip these steps).
+1. [Build and install](GETTING_STARTED.md) the loader (UltiMod users: press **Add to game**
+   in the Node Editor, start WARNO from Steam and skip these steps).
 2. Put your `.wmlgraph` file in `<WARNO>\wml\graphs\`.
 3. Start the game with `Play with mods.bat`.
 4. In `<WARNO>\wml\wml.log`, check that nothing was reported about your file.
@@ -43,6 +43,28 @@ of times a second: put `every_nth` or `cooldown` first.
 
 Data nodes (facts, constants, maths, conditions, variables) feed both. Variables
 are reset at the start of each match.
+
+## Plain nodes
+
+Each of these is a whole thought, with its choices stored as settings.
+
+| Node | Settings | Does |
+|---|---|---|
+| `if_check` | `what`, `compare`, `value` input | goes on along `true` or `false` |
+| `if_mission` | `type` | `true` for that kind of mission |
+| `do_flank` | `side`, `width` | attacks from beside the target (needs `simple_command`) |
+| `simple_more_attacks` | percent | scales how many attacks the computer asks for |
+| `simple_wait_for` | units | an attack waits for that many units |
+| `simple_ban` | minutes (0 = always), `type` | no missions of that kind |
+| `simple_damage` | percent | scales every hit |
+| `simple_caution` | percent | scales route cost |
+| `simple_command` | yes/no | the graph, not the game, orders attack units |
+
+`what` is one of: Enemies nearby, Enemies at the target, Mission health %, Units in the mission,
+Minutes into the match, Distance to target, Chance %. `compare` is `more than` or `less than`.
+`type` is one of: Any mission, An attack, A defence, An air strike, Artillery, Air reconnaissance,
+Supply, Capturing a point. `side` is West, East, South or North; `width` is Narrow, Medium or Wide.
+These are new and have not all been tried in a match.
 
 ## Missions of your own
 

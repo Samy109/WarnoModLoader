@@ -185,6 +185,16 @@ inline std::vector<Spec> BuildSpecs() {
          kState);
     step("order_units", Kind::Action, {{"offset_x", T::Number}, {"offset_y", T::Number}}, {"then"},
          kState);
+    // plain-language When / If / Do
+    step("if_check", Kind::Flow, {{"value", T::Number}}, {"true", "false"}, kState);
+    step("if_mission", Kind::Flow, {}, {"true", "false"}, kMissionType);
+    step("do_flank", Kind::Action, {}, {"then"}, kState);
+    rule("simple_more_attacks", T::Number, 0);
+    rule("simple_wait_for", T::Number, 0);
+    rule("simple_ban", T::Number, 0);
+    rule("simple_damage", T::Number, 0);
+    rule("simple_caution", T::Number, 0);
+    rule("simple_command", T::Bool, 0);
     // rules
     rule("rule_mission_count", T::Number, kCurrent | kMissionType | kPlayer);
     rule("rule_block_mission", T::Bool, kMissionType | kPlayer);
@@ -357,6 +367,7 @@ struct Host {
     virtual void CancelMission() = 0;
     virtual void RepeatMission() {}
     virtual void OrderNearestEnemy(int /*order*/, double /*radius*/) {}
+    virtual void Flank(int /*side*/, int /*width*/) {}
     virtual void OrderKind(int /*order*/, int /*kind*/, double /*offset_x*/, double /*offset_y*/) {}
     virtual void OrderUnits(int /*order*/, double /*offset_x*/, double /*offset_y*/) {}
     virtual ~Host() = default;
@@ -382,6 +393,41 @@ inline int KindNumber(const std::string& name) {
     for (int i = 0; i < 7; ++i)
         if (name == kinds[i]) return i;
     return -1;
+}
+
+// The plain-language nodes name things in words; these are the words.
+inline int WordIn(const std::string& word, const char* const* words, int count) {
+    for (int i = 0; i < count; ++i)
+        if (word == words[i]) return i;
+    return -1;
+}
+inline int CheckNumber(const std::string& w) {
+    static const char* const k[] = {"Enemies nearby", "Enemies at the target", "Mission health %",
+                                    "Units in the mission", "Minutes into the match", "Distance to target",
+                                    "Chance %"};
+    return WordIn(w, k, 7);
+}
+inline int CompareNumber(const std::string& w) {
+    static const char* const k[] = {"more than", "less than"};
+    return WordIn(w, k, 2);
+}
+// Mission words to the part of the class name they mean. "" = any mission.
+inline const char* MissionPart(const std::string& w) {
+    static const std::pair<const char*, const char*> k[] = {
+        {"Any mission", ""}, {"An attack", "Attack"}, {"A defence", "Defense"}, {"An air strike", "AirStrike"},
+        {"Artillery", "Artillery"}, {"Air reconnaissance", "AirReco"}, {"Supply", "Supply"},
+        {"Capturing a point", "CaptureCommandZone"}};
+    for (const auto& m : k)
+        if (w == m.first) return m.second;
+    return nullptr;
+}
+inline int SideNumber(const std::string& w) {
+    static const char* const k[] = {"West", "East", "South", "North"};
+    return WordIn(w, k, 4);
+}
+inline int WidthNumber(const std::string& w) {
+    static const char* const k[] = {"Narrow", "Medium", "Wide"};
+    return WordIn(w, k, 3);
 }
 
 // ---- reading ------------------------------------------------------------------
@@ -579,6 +625,14 @@ inline bool Parse(const std::string& source, Graph& graph, std::string& error) {
             error = where + ": give the variable a name";
             return false;
         }
+        if ((node.spec->id == "if_check" &&
+             (CheckNumber(node.param("what")) < 0 || CompareNumber(node.param("compare")) < 0)) ||
+            ((node.spec->id == "if_mission" || node.spec->id == "simple_ban") && !MissionPart(node.param("type"))) ||
+            (node.spec->id == "do_flank" &&
+             (SideNumber(node.param("side")) < 0 || WidthNumber(node.param("width")) < 0))) {
+            error = "node " + std::to_string(node.id) + ": a setting on " + node.spec->id + " is not one of its choices";
+            return false;
+        }
         if ((node.spec->id == "units_of_kind" || node.spec->id == "enemies_of_kind" ||
              node.spec->id == "order_kind") && KindNumber(node.param("kind")) < 0) {
             error = "node " + std::to_string(node.id) + ": unknown unit kind \"" + node.param("kind") + "\"";
@@ -722,6 +776,30 @@ inline void Execute(const Node& node, const Facts& facts, Host& host, int& budge
         if (i < node.next.size() && node.next[i]) Execute(*node.next[i], facts, host, budget);
     };
     if (id == "branch") then(Read(node, 0, facts).flag ? 0 : 1);
+    else if (id == "if_mission")
+        then(std::strstr(facts.mission_type, MissionPart(node.param("type"))) ? 0 : 1);
+    else if (id == "if_check") {
+        const int what = CheckNumber(node.param("what"));
+        const double limit = Read(node, 0, facts).number;
+        double have = -1;
+        if (what == 0 || what == 1) {
+            // "nearby" is within 80,000 map units of the units or of the target
+            have = facts.enemies ? facts.enemies(facts.enemies_context, 80000, what == 1) : 0;
+        } else if (what == 2) {
+            have = facts.mission_health < 0 ? -1 : facts.mission_health * 100;
+        } else if (what == 3) {
+            have = facts.units;
+        } else if (what == 4) {
+            have = facts.match_seconds / 60;
+        } else if (what == 5) {
+            have = facts.mission_distance;
+        }
+        bool yes;
+        if (what == 6) yes = facts.random_percent && facts.random_percent() < limit;
+        else if (have < 0) yes = false;                    // unknown: neither more nor less
+        else yes = CompareNumber(node.param("compare")) == 0 ? have > limit : have < limit;
+        then(yes ? 0 : 1);
+    }
     else if (id == "sequence") { then(0); then(1); then(2); }
     else if (id == "do_once") { if (memory && memory->Once(node.id)) then(0); }
     else if (id == "every_nth") { if (memory && memory->EveryNth(node.id, Read(node, 0, facts).number)) then(0); }
@@ -733,6 +811,8 @@ inline void Execute(const Node& node, const Facts& facts, Host& host, int& budge
         else if (id == "log_text") host.Log(node.param("message") + " " + Read(node, 0, facts).text);
         else if (id == "cancel_mission") host.CancelMission();
         else if (id == "repeat_mission") host.RepeatMission();
+        else if (id == "do_flank")
+            host.Flank(SideNumber(node.param("side")), WidthNumber(node.param("width")));
         else if (id == "order_kind")
             host.OrderKind(OrderNumber(node.param("order")), KindNumber(node.param("kind")),
                            Read(node, 0, facts).number, Read(node, 1, facts).number);
