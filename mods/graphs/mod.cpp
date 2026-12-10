@@ -230,9 +230,13 @@ int ClaimAttack(void* mission, void* user) {
 // ---- events ------------------------------------------------------------------
 // The same order to the same mission is not sent again for a while: "under way" fires constantly.
 std::map<uint64_t, ULONGLONG> g_sent;
-bool JustSent(void* mission, int order, int kind) {
+bool JustSent(void* mission, int order, int kind, double offset_x = 0, double offset_y = 0) {
+    // A different spot is a different order: a flank may follow a head-on attack at once.
+    const uint32_t spot = static_cast<uint32_t>(static_cast<int>(offset_x / 1000) * 4099 +
+                                                static_cast<int>(offset_y / 1000));
     const uint64_t key = (static_cast<uint64_t>(Peek<uint32_t>(mission, 0x20)) << 32) |
-                         (static_cast<uint32_t>(order) << 8) | static_cast<uint32_t>(kind + 1);
+                         (static_cast<uint64_t>(spot & 0xFFFFF) << 12) | (static_cast<uint32_t>(order) << 4) |
+                         static_cast<uint32_t>(kind + 1);
     const ULONGLONG now = GetTickCount64();
     ULONGLONG& at = g_sent[key];
     if (at && now - at < 15000) return true;
@@ -288,7 +292,7 @@ struct Actions : graph::Host {
             const uint32_t id = wml::mission_unit(g_api, mission, i);
             if (IsKind(id, kind)) ids.push_back(id);
         }
-        if (!ids.empty() && !JustSent(mission, order, kind) &&
+        if (!ids.empty() && !JustSent(mission, order, kind, offset_x, offset_y) &&
             wml::hold_units(g_api, mission, ids.data(), static_cast<uint32_t>(ids.size())))
             wml::order_units(g_api, ids.data(), static_cast<uint32_t>(ids.size()), static_cast<wml::Order>(order),
                              static_cast<float>(x + offset_x), static_cast<float>(y + offset_y));
@@ -300,7 +304,7 @@ struct Actions : graph::Host {
             Log("no target known for this mission yet, so no order given");
             return;
         }
-        if (JustSent(mission, order, -1)) return;
+        if (JustSent(mission, order, -1, offset_x, offset_y)) return;
         HoldAll(mission);
         wml::order_mission(g_api, mission, static_cast<wml::Order>(order),
                            static_cast<float>(tx + offset_x),
@@ -326,6 +330,7 @@ void OnEvent(const WmlEvent* event, void* user) {
         state = wml::ai::StateName(Peek<int>(object, 0x8c));
         facts.mission_type = mission_type.c_str();
         facts.state = state.c_str();
+        facts.mission_id = Peek<uint32_t>(object, 0x20);
         facts.units = Peek<uint32_t>(object, 0x78);
         facts.player = Peek<uint16_t>(Peek<void*>(object, 0x18), 0x10);
         facts.mission_health = MissionHealth(object);

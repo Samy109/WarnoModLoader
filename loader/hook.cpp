@@ -47,6 +47,7 @@ uint32_t TwoByte(uint8_t op) {
     if (op >= 0x40 && op <= 0x4F) return kModRM;       // cmov
     if (op >= 0x90 && op <= 0x9F) return kModRM;       // setcc
     if (op >= 0x50 && op <= 0x6F) return kModRM;       // SSE
+    if (op >= 0xD1 && op <= 0xFE) return kModRM;       // SSE integer and conversions
     switch (op) {
         case 0x10: case 0x11: case 0x12: case 0x13: case 0x14: case 0x15:
         case 0x16: case 0x17: case 0x1F: case 0x28: case 0x29: case 0x2A:

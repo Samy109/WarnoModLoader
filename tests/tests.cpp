@@ -401,6 +401,8 @@ static void GraphTests() {
     // Every Nth and cooldown.
     CHECK(memory.EveryNth(1, 3) == false && !memory.EveryNth(1, 3) && memory.EveryNth(1, 3));
     CHECK(memory.Cooled(2, 10, 5) && !memory.Cooled(2, 12, 5) && memory.Cooled(2, 16, 5));
+    // one mission's wait does not hold up another's
+    CHECK(memory.Cooled(3, 10, 5, 100) && memory.Cooled(3, 11, 5, 101) && !memory.Cooled(3, 12, 5, 100));
 
     // The ready-made questions and orders do what their names say.
     {

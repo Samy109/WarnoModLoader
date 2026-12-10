@@ -369,11 +369,13 @@ public:
         const long long step = n >= 1 ? static_cast<long long>(n) : 1;
         return ++counts_[node] % step == 0;
     }
-    bool Cooled(int node, double now, double seconds) {
+    // Each mission waits on its own, so one mission cannot use up another's turn.
+    bool Cooled(int node, double now, double seconds, uint32_t mission = 0) {
         std::lock_guard<std::mutex> lock(mutex_);
-        auto it = times_.find(node);
+        const long long key = (static_cast<long long>(mission) << 32) | static_cast<uint32_t>(node);
+        auto it = times_.find(key);
         if (it != times_.end() && now - it->second < seconds) return false;
-        times_[node] = now;
+        times_[key] = now;
         return true;
     }
     void Clear() {
@@ -393,7 +395,7 @@ private:
     std::map<std::pair<std::string, long long>, Value> cells_;
     std::set<std::string> texts_;
     std::map<int, long long> counts_;
-    std::map<int, double> times_;
+    std::map<long long, double> times_;
 };
 
 struct Facts {
@@ -413,6 +415,7 @@ struct Facts {
     // Mission units of a kind (radius < 0), or visible enemies of a kind near them.
     double (*of_kind)(void* context, int kind, double radius) = nullptr;
     double match_seconds = 0;
+    uint32_t mission_id = 0;                // 0 outside a mission
     double (*random_percent)() = nullptr;   // 0 <= x < 100
     const Value* outputs = nullptr;         // the firing event's data outputs
     Memory* memory = nullptr;
@@ -865,7 +868,7 @@ inline void Execute(const Node& node, const Facts& facts, Host& host, int& budge
     else if (id == "do_once") { if (memory && memory->Once(node.id)) then(0); }
     else if (id == "every_nth") { if (memory && memory->EveryNth(node.id, Read(node, 0, facts).number)) then(0); }
     else if (id == "cooldown") {
-        if (memory && memory->Cooled(node.id, facts.match_seconds, Read(node, 0, facts).number)) then(0);
+        if (memory && memory->Cooled(node.id, facts.match_seconds, Read(node, 0, facts).number, facts.mission_id)) then(0);
     }
     else {
         if (id == "log") host.Log(node.param("message") + " " + Text(Read(node, 0, facts).number));
