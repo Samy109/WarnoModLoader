@@ -229,6 +229,8 @@ int ClaimAttack(void* mission, void* user) {
 
 // ---- events ------------------------------------------------------------------
 // The same order to the same mission is not sent again for a while: "under way" fires constantly.
+// Events fire on the game's AI threads (as g_targets does), so the map is locked.
+std::mutex g_sent_mutex;
 std::map<uint64_t, ULONGLONG> g_sent;
 bool JustSent(void* mission, int order, int kind, double offset_x = 0, double offset_y = 0) {
     // A different spot is a different order: a flank may follow a head-on attack at once.
@@ -238,6 +240,7 @@ bool JustSent(void* mission, int order, int kind, double offset_x = 0, double of
                          (static_cast<uint64_t>(spot & 0xFFFFF) << 12) | (static_cast<uint32_t>(order) << 4) |
                          static_cast<uint32_t>(kind + 1);
     const ULONGLONG now = GetTickCount64();
+    std::lock_guard<std::mutex> lock(g_sent_mutex);
     ULONGLONG& at = g_sent[key];
     if (at && now - at < 15000) return true;
     at = now;
@@ -393,7 +396,10 @@ void OnMatchStart(const WmlEvent*, void*) {
     if (now - g_match_start.load() < 10000) return;
     g_match_start = now;
     g_log_budget = 20000;
-    g_sent.clear();
+    {
+        std::lock_guard<std::mutex> lock(g_sent_mutex);
+        g_sent.clear();
+    }
     {
         std::lock_guard<std::mutex> lock(g_targets_mutex);
         g_targets.clear();
