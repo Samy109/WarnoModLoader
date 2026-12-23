@@ -54,5 +54,5 @@ Hook descriptions are in `tools/gen_api.py`, advice on use in `tools/hook_guidan
 - Contributions are under the [GPL-3.0](LICENSE).
 
 If you change the node language, the editor in
-[WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod) needs the same change and a copy of the
+[WARNO Studio](https://github.com/Samy109/WARNOStudio) needs the same change and a copy of the
 new `events.tsv` and `graphs.dll`.

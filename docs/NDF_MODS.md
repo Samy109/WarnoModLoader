@@ -35,8 +35,8 @@ and add only the behaviour they want.
 
 ## Combining several NDF mods
 
-Merging data mods is a separate job: the Combine tab of
-[WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod) does it. The loader runs alongside
+Merging data mods is a separate job: **Quick Combine** in
+[WARNO Studio](https://github.com/Samy109/WARNOStudio) does it. The loader runs alongside
 whatever the game ends up loading.
 
 ## Multiplayer

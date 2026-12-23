@@ -4,14 +4,14 @@ A graph is a mod described as boxes and wires. The `graphs` mod reads every
 `*.wmlgraph` file in `<WARNO>\wml\graphs\` when the game starts and runs it
 through the same [shared decision layer](COMPATIBILITY.md) as C++ mods.
 
-The easiest way to make one is the **Node Editor** tab in
-[WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod), a visual editor.
+The easiest way to make one is the **Runtime Mod Loader** step in
+[WARNO Studio](https://github.com/Samy109/WARNOStudio), a visual editor.
 The format is plain text, so you can also write it by hand.
 
 ## Using a graph
 
-1. [Build and install](GETTING_STARTED.md) the loader (UltiMod users: press **Add to game**
-   in the Node Editor, start WARNO from Steam and skip these steps).
+1. [Build and install](GETTING_STARTED.md) the loader. WARNO Studio users can skip these steps:
+   choose **Build & activate**, then start WARNO from Steam.
 2. Put your `.wmlgraph` file in `<WARNO>\wml\graphs\`.
 3. Start the game with `Play with mods.bat`.
 4. In `<WARNO>\wml\wml.log`, check that nothing was reported about your file.

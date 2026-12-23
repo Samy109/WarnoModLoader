@@ -5,7 +5,8 @@ only install ones from people you trust.
 
 ## The quick way
 
-- **Graphs, and mods you imported:** in UltiMod's Node Editor, **Export**.
+- **Graphs:** in the **Runtime Mod Loader** step of [WARNO Studio](https://github.com/Samy109/WARNOStudio),
+  **Export .wmlgraph**.
 - **A C++ mod you wrote:** `powershell -ExecutionPolicy Bypass -File .\share.ps1 mymod`. It builds
   the mod and puts `mymod.zip` (with source, licence and `mods\mymod\mymod.ini` if you have one) in
   your Downloads.
@@ -14,7 +15,7 @@ only install ones from people you trust.
 
 | You made | Send |
 |---|---|
-| a node graph | the `.wmlgraph` file (from `%USERPROFILE%\.warno-mod-maker\graphs`) |
+| a node graph | the `.wmlgraph` file |
 | a code mod | a zip, laid out as below |
 
 ```
@@ -30,14 +31,11 @@ The settings file and its `[section]` must have the same name as the DLL. Never 
 
 ## How players install it
 
-**With WARNO UltiMod** (easiest): Node Editor, **Import**, pick the zip, `.dll` or `.wmlgraph`,
-press **Add to game**, then start WARNO from Steam. Settings are added to `wml.ini` the first
-time; edit them there afterwards. Remove a code mod from the **Export** button's menu.
+**Graphs, with WARNO Studio** (easiest): in the **Runtime Mod Loader** step choose
+**Import .wmlgraph**, then **Build & activate**, and start WARNO from Steam. **Remove loader**
+takes the loader out again.
 
-UltiMod checks what it imports. It refuses programs and scripts, packed libraries, and code mods
-that use the network, start programs or touch accounts, so keep a mod to what a game mod needs.
-
-**With the loader alone:** run `Play with mods.bat` once so the folders exist, then:
+**Code mods, or graphs without WARNO Studio:** run `Play with mods.bat` once so the folders exist, then:
 
 1. copy the `.dll` to `<WARNO>\wml\mods\`, or the `.wmlgraph` to `<WARNO>\wml\graphs\`
 2. paste the settings section into `<WARNO>\wml\wml.ini`

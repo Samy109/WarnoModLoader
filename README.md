@@ -10,7 +10,7 @@ AI actually decides, not only the NDF settings it reads.
 - **84 named, typed hooks** on the strategic AI and core gameplay, plus hooks without a signature
   for any class method or almost any function
 - **Mods without code**: [node graphs](docs/GRAPHS.md), built visually in
-  [WARNO UltiMod](https://github.com/Samy109/WARNOUltiMod)
+  [WARNO Studio](https://github.com/Samy109/WARNOStudio)
 - **Mods that don't collide**: the loader calls the game and combines what each mod asks for
 - No game files are changed, and the loader removes cleanly
 
