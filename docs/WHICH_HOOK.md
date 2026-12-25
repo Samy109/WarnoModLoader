@@ -143,7 +143,7 @@ These cannot collide with other mods ([how](COMPATIBILITY.md)). Reach for the ho
 |---|---|---|---|---|
 | `Damage_ProcessQueue` | function | You want to act before or after a tick's damage lands. | Skipping it means nobody takes damage. | 3,162 |
 | `Damage_QueueHit` | function | You scale or filter damage: change amount before calling the original. | The other arguments are not documented. | 561 |
-| `Weapon_FireShot` | function | You count shots or add rules for firing. | Frequent in combat. | 270 |
+| `Weapon_FireShot` | function | You want a rough sign of firing. | Not every shot comes through here. | 270 |
 | `Missile_Launch` | function | You observe or restrict missile launches. | Nine undocumented arguments: pass all through. | 364 |
 | `Weapons_SetEnabled` | function | You want weapons-free / weapons-hold effects: change or call it. | Needs the unit's weapon object, which you get from a hook. | not yet run |
 | `Unit_Heal` | function | You change healing, e.g. field repair rates. | value_bits holds a float. | 54,769 |

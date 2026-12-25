@@ -183,7 +183,7 @@ WML_EXPORT int WmlModInit(const WmlApi* api) {
 - `flags`: `WML_PLANE`, `WML_HELICOPTER`, `WML_INFANTRY`, `WML_SUPPLY`, `WML_COMMAND`,
   `WML_TRANSPORT`
 - `armour`: the armour level the computer rates it at
-- `category`: what kind of target it is (0 to 3)
+- `category`: what kind of target it is (1 ground, 2 helicopter, 3 aircraft, 0 other)
 - `range[4]`: its longest weapon range against each of those categories
 
 There is no ready-made "tank" or "artillery": decide from armour and ranges.

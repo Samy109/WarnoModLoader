@@ -14,9 +14,10 @@ AI actually decides, not only the NDF settings it reads.
 - **Mods that don't collide**: the loader calls the game and combines what each mod asks for
 - No game files are changed, and the loader removes cleanly
 
-> **Status: early.** Windows, 64-bit, single player. Tested on WARNO build `1794999472`.
-> Run in a skirmish: 76 of the 84 named hooks, custom missions and unit orders, unit health and
-> positions, and starting a mission. Each has had little testing. The signature-free hooks have not
+> **Status: early.** Windows, 64-bit, single player. Tested on WARNO build `1796897512`.
+> Run in a skirmish on the previous build (1794999472): 76 of the 84 named hooks, custom missions and
+> unit orders, unit health and positions, and starting a mission. The current build was checked against
+> the program file only. Each has had little testing. The signature-free hooks have not
 > run in a match. After a WARNO update most hooks are found again on their own; unit positions work
 > only on the tested build.
 

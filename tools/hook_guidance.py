@@ -137,7 +137,7 @@ USE = {
     "Damage_QueueHit": ("you scale or filter damage: change amount before calling the original.",
                         "The other arguments are not documented."),
     "Unit_Heal": ("you change healing, e.g. field repair rates.", "value_bits holds a float."),
-    "Weapon_FireShot": ("you count shots or add rules for firing.", "Frequent in combat."),
+    "Weapon_FireShot": ("you want a rough sign of firing.", "Not every shot comes through here."),
     "Missile_Launch": ("you observe or restrict missile launches.",
                        "Nine undocumented arguments: pass all through."),
     "Weapons_SetEnabled": ("you want weapons-free / weapons-hold effects: change or call it.",

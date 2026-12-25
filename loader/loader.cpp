@@ -27,7 +27,7 @@ using wml::runtime::Log;
 // be found, no mods load at all.
 const uint8_t* g_multiplayer_flag = nullptr;
 // The build the typed hooks were checked against. Others are attempted.
-constexpr uint32_t kTestedBuild = 1794999472u;
+constexpr uint32_t kTestedBuild = 1796897512u;
 
 DWORD WINAPI GuardThread(void*) {
     const volatile uint8_t* flag = g_multiplayer_flag;

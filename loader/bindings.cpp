@@ -324,9 +324,9 @@ void DoCreate(void* user) {
 // from inside its own order step (unit handles only resolve on that thread).
 using Execute = void (*)(const void* units, const void* targets, const float* position,
                          uint64_t unused, const void* params);
-using AiQueue = void (*)(void* queue, uint64_t flag);
+using AiQueue = void (*)(void* queue, void* components, uint64_t flag);
 using ValidHandle = uint64_t (*)(const uint64_t* handle);
-using AiOrder = uint64_t (*)(void* queue, const uint8_t* request, uint64_t flag);
+using AiOrder = uint64_t (*)(void* queue, void* components, const uint8_t* request, uint64_t flag);
 
 // Only read for the default order settings it points to.
 const char* const kOrderDefaults =
@@ -336,13 +336,14 @@ const char* const kExecuteOrder =
     "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC A8 00 00 00 48 8D AC 24 80 00 00 00 48 C7 "
     "45 20 FE FF FF FF 4C 89 CF 4C 89 C3 48 89 55 F8 49 89 CC";
 const char* const kAiQueue =
-    "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 48 48 8D 6C 24 40 48 C7 45 00 FE FF FF FF "
-    "88 55 FF 48 89 CE 48 83 EC 20 E8 ?? ?? ?? ?? 48 89 F1 48";
+    "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 58 48 8D 6C 24 50 48 C7 45 00 FE FF FF FF "
+    "44 88 45 FF 48 89 55 B8 48 89 CE 48 83 EC 20 E8 ?? ?? ?? ??";
 const char* const kValidHandle =
-    "sig:55 48 89 E5 48 8B 01 48 83 F8 FF 0F 84 86 00 00 00 48 89 C1 48 C1 E9 20";
+    "sig:55 56 57 53 48 83 EC 28 48 8D 6C 24 20 48 8B 31 48 83 FE FF 74 71 48 89 F7 48 C1 EF 20 40 "
+    "0F B6 DF E8 ?? ?? ?? ??";
 const char* const kAiOrder =
-    "sig:55 41 57 41 56 56 57 53 48 81 EC 98 01 00 00 48 8D AC 24 80 00 00 00 45 89 C7 48 89 D6 "
-    "4C 8D 72 20 E8 ?? ?? ?? ?? 48 89 C3 48 8D BD 08 01 00 00";
+    "sig:55 41 57 41 56 41 54 56 57 53 48 81 EC E0 00 00 00 48 8D AC 24 80 00 00 00 45 89 CC 4C 89 "
+    "C6 48 89 D3 4D 8D 78 20 E8 ?? ?? ?? ??";
 
 const uint8_t* g_order_defaults = nullptr;
 Execute g_execute = nullptr;
@@ -373,7 +374,7 @@ bool StillOwns(void* mission, uint32_t index) {
 }
 
 // The computer's own order for one unit: dropped while a custom mission holds it.
-uint64_t OnAiOrder(void* queue, const uint8_t* request, uint64_t flag) {
+uint64_t OnAiOrder(void* queue, void* components, const uint8_t* request, uint64_t flag) {
     const auto it = g_claimed.find(Read<uint32_t>(request, 0x20, 0xFFFFFFFF) & 0x3FFFFFFF);
     if (it != g_claimed.end()) {
         if (StillOwns(it->second, it->first)) {
@@ -391,7 +392,7 @@ uint64_t OnAiOrder(void* queue, const uint8_t* request, uint64_t flag) {
         }
         g_ordered.erase(held);                                   // left the mission
     }
-    return g_ai_order(queue, request, flag);
+    return g_ai_order(queue, components, request, flag);
 }
 
 void RunMission(void* mission, size_t type) {
@@ -482,8 +483,8 @@ void Send(const Orders* o) {
 }
 
 // One computer player's order step: its orders first, then ours.
-void OnAiQueue(void* queue, uint64_t flag) {
-    g_ai_queue(queue, flag);
+void OnAiQueue(void* queue, void* components, uint64_t flag) {
+    g_ai_queue(queue, components, flag);
     std::vector<std::unique_ptr<Orders>> now;
     {
         std::lock_guard<std::mutex> lock(g_queue_mutex);
@@ -605,9 +606,9 @@ bool FindWorld(World& out) {
 bool Describe(const World& w, uint32_t id, uint16_t viewer, WmlUnit& out) {
     const uint32_t index = id & 0x3FFFFFFF;
     if (id == 0xFFFFFFFF || index >= Read<uint32_t>(w.world, 0x338, 0) || viewer >= 64) return false;
-    const uint8_t* positions = Read<const uint8_t*>(w.world, 0x1A0, nullptr);
-    const uint8_t* owners = Read<const uint8_t*>(w.world, 0x1D0, nullptr);
-    const uint8_t* sight = Read<const uint8_t*>(w.world, 0x230, nullptr);
+    const uint8_t* positions = Read<const uint8_t*>(w.world, 0x1B8, nullptr);
+    const uint8_t* owners = Read<const uint8_t*>(w.world, 0x218, nullptr);
+    const uint8_t* sight = Read<const uint8_t*>(w.world, 0x290, nullptr);
     float p[3];
     if (!positions || !owners || !g_api->safe_read(positions + index * 12ull, p, sizeof p))
         return false;
@@ -665,12 +666,19 @@ const PartBits& Parts() {
     return parts;
 }
 
+// The game tells five kinds of target apart: ground, two kinds of helicopter, aircraft and
+// projectiles. Mods see 1 ground, 2 helicopter, 3 aircraft and 0 for anything else.
+int Target(uint8_t game) {
+    static const int to[5] = {0, 1, 2, 2, 3};
+    return game < 5 ? to[game] : 0;
+}
+
 int UnitKind(uint32_t unit_id, WmlKind* out) {
     World w;
     const uint32_t index = unit_id & 0x3FFFFFFF;
     if (!out || !FindWorld(w) || unit_id == 0xFFFFFFFF || index >= Read<uint32_t>(w.world, 0x338, 0))
         return 0;
-    const uint8_t* descriptors = Read<const uint8_t*>(w.world, 0x1E8, nullptr);
+    const uint8_t* descriptors = Read<const uint8_t*>(w.world, 0x230, nullptr);
     const uint8_t* descriptor = Read<const uint8_t*>(descriptors, index * 8ull, nullptr);
     if (!descriptor) return 0;
     *out = WmlKind{};
@@ -680,17 +688,17 @@ int UnitKind(uint32_t unit_id, WmlKind* out) {
         if (bit >= 0 && (Read<uint32_t>(descriptor, 0x50 + (bit >> 5) * 4, 0) >> (bit & 31) & 1))
             out->flags |= 1u << part;
     }
-    const uint8_t* armour = Read<const uint8_t*>(w.world, 0x140, nullptr);
+    const uint8_t* armour = Read<const uint8_t*>(w.world, 0x158, nullptr);
     out->armour = Read<int32_t>(armour, index * 8ull + 4, 0);
-    const uint8_t* categories = Read<const uint8_t*>(w.world, 0x38, nullptr);
-    out->category = Read<uint8_t>(categories, index * 2ull, 0);
+    const uint8_t* categories = Read<const uint8_t*>(w.world, 0x68, nullptr);
+    out->category = Target(Read<uint8_t>(categories, index * 2ull, 0));
     const uint8_t* arsenal = Read<const uint8_t*>(w.world, 0x608, nullptr);
     const uint8_t* weapons = Read<const uint8_t*>(arsenal, index * 0x2E8ull, nullptr);
     const uint32_t count = Read<uint32_t>(arsenal, index * 0x2E8ull + 8, 0);
     for (uint32_t i = 0; weapons && i < count && i < 32; ++i) {
         const float range = Read<float>(weapons, i * 0x78ull + 0x28, 0);
-        const uint8_t against = Read<uint8_t>(weapons, i * 0x78ull + 0x6C, 255);
-        if (against < 4 && range > out->range[against] && range < 1e8f) out->range[against] = range;
+        const int against = Target(Read<uint8_t>(weapons, i * 0x78ull + 0x6C, 0));
+        if (against && range > out->range[against] && range < 1e8f) out->range[against] = range;
     }
     return 1;
 }

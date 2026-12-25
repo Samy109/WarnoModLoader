@@ -4,7 +4,7 @@
 
 namespace wml { namespace ai {
 
-constexpr uint32_t kGameBuild = 1794999472u;  // build tested
+constexpr uint32_t kGameBuild = 1796897512u;  // build tested
 
 namespace hooks {
 
@@ -15,7 +15,7 @@ struct Global_Update {  // confirmed
 };
 struct Engine_Init {  // likely
     using Fn = uint64_t (*)(void* engine, uint64_t player, void* a3, void* a4, void* a5, void* a6);
-    static constexpr const char* locator = "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88 00 00 00 48 8D AC 24 80 00 00 00 48 C7 45 00 FE FF FF FF 4C 89 4D C0 4C 89 45 C8";
+    static constexpr const char* locator = "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 83 EC 78 48 8D 6C 24 70 48 C7 45 00 FE FF FF FF 4C 89 4D C8";
     static constexpr const char* name = "Engine_Init";
 };
 struct Engine_Think {  // confirmed
@@ -25,7 +25,7 @@ struct Engine_Think {  // confirmed
 };
 struct Engine_LateUpdate {  // confirmed
     using Fn = void (*)(void* engine);
-    static constexpr const char* locator = "sig:55 56 48 83 EC 28 48 8D 6C 24 20 48 89 CE 48 8B 15 ?? ?? ?? ?? B9 FF FF FF FF E8 ?? ?? ?? ?? 48 8B 06";
+    static constexpr const char* locator = "sig:55 56 48 83 EC 28 48 8D 6C 24 20 48 89 CE E8 ?? ?? ?? ?? 48 8B 06 48 89 F1 FF 50 30";
     static constexpr const char* name = "Engine_LateUpdate";
 };
 struct Engine_SwitchStrategy {  // likely
@@ -185,17 +185,17 @@ struct Damage_ProcessQueue {  // confirmed
 };
 struct Damage_QueueHit {  // likely
     using Fn = void (*)(void* a1, char a2, float amount, uint32_t a4, void* a5, void* a6, float* a7);
-    static constexpr const char* locator = "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC A8 00 00 00 48 8D AC 24 80 00 00 00 44 0F 29 45 10 0F 29 7D 00 0F 29 75 F0 84 D2";
+    static constexpr const char* locator = "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 98 00 00 00 48 8D AC 24 80 00 00 00 44 0F 29 45 00 0F 29 7D F0 0F 29 75 E0 84 D2";
     static constexpr const char* name = "Damage_QueueHit";
 };
 struct Weapon_FireShot {  // likely
     using Fn = void (*)(void* system, uint32_t index);
-    static constexpr const char* locator = "sig:#2/4 55 41 57 41 56 56 57 53 48 83 EC 28 48 8D 6C 24 20 39 51 10 0F 83 ?? ?? ?? ?? 89 D6 48 89 CF 89 D0 48 C1 E0 03 48 8D 1C 80 E8 ?? ?? ?? ?? 48 89 C1";
+    static constexpr const char* locator = "sig:#2/5 55 41 57 41 56 56 57 53 48 83 EC 28 48 8D 6C 24 20 39 51 10 0F 83 ?? ?? ?? ?? 89 D6 48 89 CF 89 D0 48 C1 E0 03 48 8D 1C 80 E8 ?? ?? ?? ?? 48 89 C1";
     static constexpr const char* name = "Weapon_FireShot";
 };
 struct Missile_Launch {  // likely
     using Fn = void (*)(void* a1, void* a2, void* a3, void* a4, void* a5, void* a6, void* a7, void* a8, void* a9);
-    static constexpr const char* locator = "sig:#0/3 55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 68 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 85 D0 00 00 00 0F 29 BD C0 00 00 00 0F 29 B5 B0 00 00 00";
+    static constexpr const char* locator = "sig:#1/4 55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 68 01 00 00 48 8D AC 24 80 00 00 00 44 0F 29 85 D0 00 00 00 0F 29 BD C0 00 00 00 0F 29 B5 B0 00 00 00";
     static constexpr const char* name = "Missile_Launch";
 };
 struct Weapons_SetEnabled {  // confirmed
@@ -210,32 +210,32 @@ struct Unit_Heal {  // likely
 };
 struct Scanner_Update {  // confirmed
     using Fn = void (*)(void* scanner);
-    static constexpr const char* locator = "sig:55 56 57 48 83 EC 50 48 8D 6C 24 50 0F 29 75 F0 48 C7 45 E8 FE FF FF FF 48 89 CE E8 ?? ?? ?? ?? 48 89 C1";
+    static constexpr const char* locator = "sig:#1/2 55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 98 08 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD 00 08 00 00 44 0F 29 B5 F0 07 00 00 44 0F 29 AD E0 07 00 00";
     static constexpr const char* name = "Scanner_Update";
 };
 struct Visibility_Update {  // confirmed
-    using Fn = void (*)(uint32_t* state);
-    static constexpr const char* locator = "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 01 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 50 01 00 00 48 C7 85 48 01 00 00 FE FF FF FF 48 89 CF";
+    using Fn = void (*)(uint32_t* state, uint64_t a2);
+    static constexpr const char* locator = "sig:55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 28 02 00 00 48 8D AC 24 80 00 00 00 0F 29 B5 90 01 00 00 48 C7 85 88 01 00 00 FE FF FF FF 48 89 D3";
     static constexpr const char* name = "Visibility_Update";
 };
 struct Vision_AddModifier {  // confirmed
-    using Fn = void (*)(void* visibility_module, Modifier* modifier);
-    static constexpr const char* locator = "sig:#0/2 55 56 57 48 83 EC 20 48 8D 6C 24 20 48 89 D6 48 89 CF 48 81 C1 D0 00 00 00 E8 ?? ?? ?? ?? 48 8D 8F F8 00 00 00 48 89 F2 E8 ?? ?? ?? ?? 48 8D 8F 20 01 00 00";
+    using Fn = void (*)(void* scanner_settings, Modifier* modifier);
+    static constexpr const char* locator = "sig:#0/2 55 56 57 48 83 EC 20 48 8D 6C 24 20 48 89 D6 48 89 CF 48 81 C1 C8 00 00 00 E8 ?? ?? ?? ?? 48 8D 8F F0 00 00 00 48 89 F2 E8 ?? ?? ?? ?? 48 8D 8F 18 01 00 00";
     static constexpr const char* name = "Vision_AddModifier";
 };
 struct Vision_RemoveModifier {  // confirmed
-    using Fn = void (*)(void* visibility_module, Modifier* modifier);
-    static constexpr const char* locator = "sig:#1/2 55 56 57 48 83 EC 20 48 8D 6C 24 20 48 89 D6 48 89 CF 48 81 C1 D0 00 00 00 E8 ?? ?? ?? ?? 48 8D 8F F8 00 00 00 48 89 F2 E8 ?? ?? ?? ?? 48 8D 8F 20 01 00 00";
+    using Fn = void (*)(void* scanner_settings, Modifier* modifier);
+    static constexpr const char* locator = "sig:#1/2 55 56 57 48 83 EC 20 48 8D 6C 24 20 48 89 D6 48 89 CF 48 81 C1 C8 00 00 00 E8 ?? ?? ?? ?? 48 8D 8F F0 00 00 00 48 89 F2 E8 ?? ?? ?? ?? 48 8D 8F 18 01 00 00";
     static constexpr const char* name = "Vision_RemoveModifier";
 };
 struct Income_AddModifier {  // likely
     using Fn = void (*)(void* module, uint64_t kind, void* id, Modifier* modifier);
-    static constexpr const char* locator = "sig:#0/2 55 56 57 48 83 EC 60 48 8D 6C 24 60 4C 89 CE 4C 89 C7 E8 ?? ?? ?? ?? 84 C0 74 4F 48 8D 4D C0 BA 02 00 00 00 41 B0 01 E8 ?? ?? ?? ?? 48 8B 07 48 89 45 F8";
+    static constexpr const char* locator = "sig:#0/2 55 56 57 48 83 EC 50 48 8D 6C 24 50 4C 89 CE 4C 89 C7 E8 ?? ?? ?? ?? 84 C0 74 43 48 8D 4D D0 BA 02 00 00 00 41 B0 01 E8 ?? ?? ?? ?? 48 8B 07 48 89 C1";
     static constexpr const char* name = "Income_AddModifier";
 };
 struct Income_RemoveModifier {  // likely
     using Fn = void (*)(void* module, uint64_t kind, void* id, Modifier* modifier);
-    static constexpr const char* locator = "sig:#1/2 55 56 57 48 83 EC 60 48 8D 6C 24 60 4C 89 CE 4C 89 C7 E8 ?? ?? ?? ?? 84 C0 74 4F 48 8D 4D C0 BA 02 00 00 00 41 B0 01 E8 ?? ?? ?? ?? 48 8B 07 48 89 45 F8";
+    static constexpr const char* locator = "sig:#1/2 55 56 57 48 83 EC 50 48 8D 6C 24 50 4C 89 CE 4C 89 C7 E8 ?? ?? ?? ?? 84 C0 74 43 48 8D 4D D0 BA 02 00 00 00 41 B0 01 E8 ?? ?? ?? ?? 48 8B 07 48 89 C1";
     static constexpr const char* name = "Income_RemoveModifier";
 };
 struct Order_Queue {  // confirmed
@@ -245,7 +245,7 @@ struct Order_Queue {  // confirmed
 };
 struct Transport_ProcessLoads {  // likely
     using Fn = void (*)();
-    static constexpr const char* locator = "sig:#1/3 55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 88 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD F0 01 00 00 44 0F 29 B5 E0 01 00 00 44 0F 29 AD D0 01 00 00";
+    static constexpr const char* locator = "sig:#2/4 55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC 78 02 00 00 48 8D AC 24 80 00 00 00 44 0F 29 BD E0 01 00 00 44 0F 29 B5 D0 01 00 00 44 0F 29 AD C0 01 00 00";
     static constexpr const char* name = "Transport_ProcessLoads";
 };
 struct District_UnitEntered {  // likely
@@ -688,11 +688,11 @@ struct SequenceCondition_Evaluate {  // confirmed
     static const char* class_at(int i) {
         static const char* const names[] = {
             "Eugen::IA::IAStrat::TSequenceCondition_And",
-            "Eugen::IA::IAStrat::TSequenceCondition_AutoDeployFlagValue",
+            "Eugen::IA::IAStrat::?A0x23408817::TSequenceCondition_AutoDeployFlagValue",
             "Eugen::IA::IAStrat::TSequenceCondition_IsAttackingAlliance",
             "Eugen::IA::IAStrat::TSequenceCondition_Not",
-            "Eugen::IA::IAStrat::TSequenceCondition_OpponentHasScoreHigher",
-            "Eugen::IA::IAStrat::TSequenceCondition_Phase",
+            "Eugen::IA::IAStrat::?A0xDADB30A4::TSequenceCondition_OpponentHasScoreHigher",
+            "Eugen::IA::IAStrat::?A0xDADB30A4::TSequenceCondition_Phase",
             "Eugen::IA::IAStrat::TSequenceCondition_True",
         };
         return names[i];
@@ -921,12 +921,12 @@ struct Sim_Tick {  // confirmed
     static constexpr int class_count = 1;
     static const char* class_at(int i) {
         static const char* const names[] = {
-            "Eugen::IA::WorldUpdater::TWorldUpdaterGameSpecific_TacticalGameplay",
+            "Eugen::IA::WorldUpdater::?A0x3E79535E::TWorldUpdaterGameSpecific_TacticalGameplay",
         };
         return names[i];
     }
     static uint32_t size_at(int i) {
-        static const uint32_t sizes[] = {23};
+        static const uint32_t sizes[] = {24};
         return sizes[i];
     }
 };
@@ -946,7 +946,7 @@ struct Production_Start {  // likely
         return names[i];
     }
     static uint32_t size_at(int i) {
-        static const uint32_t sizes[] = {14, 14, 14, 13, 13};
+        static const uint32_t sizes[] = {15, 15, 15, 13, 13};
         return sizes[i];
     }
 };
@@ -966,7 +966,7 @@ struct Production_Complete {  // likely
         return names[i];
     }
     static uint32_t size_at(int i) {
-        static const uint32_t sizes[] = {14, 14, 14, 13, 13};
+        static const uint32_t sizes[] = {15, 15, 15, 13, 13};
         return sizes[i];
     }
 };
@@ -974,41 +974,40 @@ struct UnitEffect_Apply {  // confirmed
     using Fn = uint64_t (*)(void* self, void* unit, uint64_t a3);
     static constexpr uint32_t slot = 9;
     static constexpr const char* name = "UnitEffect_Apply";
-    static constexpr int class_count = 27;
+    static constexpr int class_count = 26;
     static const char* class_at(int i) {
         static const char* const names[] = {
-            "Eugen::IA::?A0x2E08D5A0::TUnitEffectAddFatigueDescriptor",
-            "Eugen::IA::?A0x5039A89C::TUnitEffectBonusExperienceLevelDescriptor",
-            "Eugen::IA::?A0x5039A89C::TUnitEffectBonusHitRollECMDescriptor",
-            "Eugen::IA::?A0x5039A89C::TUnitEffectBonusPrecisionWhenTargetedDescriptor",
-            "Eugen::IA::?A0x5039A89C::TUnitEffectChangeTeamDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseChassisRotationSpeedDescriptor",
+            "Eugen::IA::?A0xEFD49D2B::TUnitEffectAddFatigueDescriptor",
+            "Eugen::IA::?A0xB3D3AFEB::TUnitEffectBonusExperienceLevelDescriptor",
+            "Eugen::IA::?A0xB3D3AFEB::TUnitEffectBonusHitRollECMDescriptor",
+            "Eugen::IA::?A0xB3D3AFEB::TUnitEffectBonusPrecisionWhenTargetedDescriptor",
+            "Eugen::IA::?A0xB3D3AFEB::TUnitEffectChangeTeamDescriptor",
+            "Eugen::IA::?A0x5711139B::TUnitEffectIncreaseChassisRotationSpeedDescriptor",
             "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseConcealmentBonusDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseDamageTakenDescriptor",
+            "Eugen::IA::?A0x5711139B::TUnitEffectIncreaseDamageTakenDescriptor",
             "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseDangerousnessDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseDispersionDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseInfluenceValueDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseInfluenceValueMinDescriptor",
+            "Eugen::IA::?A0x5711139B::TUnitEffectIncreaseDispersionDescriptor",
+            "Eugen::IA::?A0x5711139B::TUnitEffectIncreaseInfluenceValueDescriptor",
+            "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseInfluenceValueMinDescriptor",
             "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseOpticalStrengthDescriptor",
-            "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseSpecializedDetectionDescriptor",
             "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseSpeedDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseTurretRotationSpeedDescriptor",
-            "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseVisionDescriptor",
-            "Eugen::IA::?A0x17E5218C::TUnitEffectIncreaseWeaponMaxRangeIgnoreSmokeDescriptor",
+            "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseTurretRotationSpeedDescriptor",
+            "Eugen::IA::?A0xA5573F50::TUnitEffectIncreaseVisionDescriptor",
+            "Eugen::IA::?A0xEFD49D2B::TUnitEffectIncreaseWeaponMaxRangeIgnoreSmokeDescriptor",
             "Eugen::IA::?A0x4668C926::TUnitEffectMakeUnitVisibleDescriptor",
             "Eugen::IA::?A0x4668C926::TUnitEffectRaiseTagDescriptor",
-            "Eugen::IA::?A0x4668C926::TUnitEffectRemoveFromUnitGroupsDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectRemoveUnitDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectReplaceArmorDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectSetSelectableDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectShowLabelIconDescriptor",
-            "Eugen::IA::?A0xC5F6C3F8::TUnitEffectStopWithInertiaEffectDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectTransportSlotNumberModificationDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectRemoveFromUnitGroupsDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectRemoveUnitDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectReplaceArmorDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectSetSelectableDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectShowLabelIconDescriptor",
+            "Eugen::IA::?A0x1FDCFF3A::TUnitEffectStopWithInertiaEffectDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectTransportSlotNumberModificationDescriptor",
         };
         return names[i];
     }
     static uint32_t size_at(int i) {
-        static const uint32_t sizes[] = {12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12};
+        static const uint32_t sizes[] = {12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12};
         return sizes[i];
     }
 };
@@ -1016,41 +1015,40 @@ struct UnitEffect_Remove {  // confirmed
     using Fn = uint64_t (*)(void* self, void* unit);
     static constexpr uint32_t slot = 10;
     static constexpr const char* name = "UnitEffect_Remove";
-    static constexpr int class_count = 27;
+    static constexpr int class_count = 26;
     static const char* class_at(int i) {
         static const char* const names[] = {
-            "Eugen::IA::?A0x2E08D5A0::TUnitEffectAddFatigueDescriptor",
-            "Eugen::IA::?A0x5039A89C::TUnitEffectBonusExperienceLevelDescriptor",
-            "Eugen::IA::?A0x5039A89C::TUnitEffectBonusHitRollECMDescriptor",
-            "Eugen::IA::?A0x5039A89C::TUnitEffectBonusPrecisionWhenTargetedDescriptor",
-            "Eugen::IA::?A0x5039A89C::TUnitEffectChangeTeamDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseChassisRotationSpeedDescriptor",
+            "Eugen::IA::?A0xEFD49D2B::TUnitEffectAddFatigueDescriptor",
+            "Eugen::IA::?A0xB3D3AFEB::TUnitEffectBonusExperienceLevelDescriptor",
+            "Eugen::IA::?A0xB3D3AFEB::TUnitEffectBonusHitRollECMDescriptor",
+            "Eugen::IA::?A0xB3D3AFEB::TUnitEffectBonusPrecisionWhenTargetedDescriptor",
+            "Eugen::IA::?A0xB3D3AFEB::TUnitEffectChangeTeamDescriptor",
+            "Eugen::IA::?A0x5711139B::TUnitEffectIncreaseChassisRotationSpeedDescriptor",
             "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseConcealmentBonusDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseDamageTakenDescriptor",
+            "Eugen::IA::?A0x5711139B::TUnitEffectIncreaseDamageTakenDescriptor",
             "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseDangerousnessDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseDispersionDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseInfluenceValueDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseInfluenceValueMinDescriptor",
+            "Eugen::IA::?A0x5711139B::TUnitEffectIncreaseDispersionDescriptor",
+            "Eugen::IA::?A0x5711139B::TUnitEffectIncreaseInfluenceValueDescriptor",
+            "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseInfluenceValueMinDescriptor",
             "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseOpticalStrengthDescriptor",
-            "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseSpecializedDetectionDescriptor",
             "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseSpeedDescriptor",
-            "Eugen::IA::?A0x7AE65993::TUnitEffectIncreaseTurretRotationSpeedDescriptor",
-            "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseVisionDescriptor",
-            "Eugen::IA::?A0x17E5218C::TUnitEffectIncreaseWeaponMaxRangeIgnoreSmokeDescriptor",
+            "Eugen::IA::?A0x9226B89D::TUnitEffectIncreaseTurretRotationSpeedDescriptor",
+            "Eugen::IA::?A0xA5573F50::TUnitEffectIncreaseVisionDescriptor",
+            "Eugen::IA::?A0xEFD49D2B::TUnitEffectIncreaseWeaponMaxRangeIgnoreSmokeDescriptor",
             "Eugen::IA::?A0x4668C926::TUnitEffectMakeUnitVisibleDescriptor",
             "Eugen::IA::?A0x4668C926::TUnitEffectRaiseTagDescriptor",
-            "Eugen::IA::?A0x4668C926::TUnitEffectRemoveFromUnitGroupsDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectRemoveUnitDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectReplaceArmorDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectSetSelectableDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectShowLabelIconDescriptor",
-            "Eugen::IA::?A0xC5F6C3F8::TUnitEffectStopWithInertiaEffectDescriptor",
-            "Eugen::IA::?A0xD9B9EB::TUnitEffectTransportSlotNumberModificationDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectRemoveFromUnitGroupsDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectRemoveUnitDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectReplaceArmorDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectSetSelectableDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectShowLabelIconDescriptor",
+            "Eugen::IA::?A0x1FDCFF3A::TUnitEffectStopWithInertiaEffectDescriptor",
+            "Eugen::IA::?A0xBC290873::TUnitEffectTransportSlotNumberModificationDescriptor",
         };
         return names[i];
     }
     static uint32_t size_at(int i) {
-        static const uint32_t sizes[] = {12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12};
+        static const uint32_t sizes[] = {12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12, 12};
         return sizes[i];
     }
 };

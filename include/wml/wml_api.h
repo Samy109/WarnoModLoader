@@ -127,7 +127,7 @@ enum WmlKindFlags {
 typedef struct WmlKind {
     uint32_t flags;          /* WmlKindFlags */
     int32_t armour;          /* the armour level the computer rates it at */
-    int32_t category;        /* what kind of target it is (0-3) */
+    int32_t category;        /* 1 ground, 2 helicopter, 3 aircraft, 0 other */
     float range[4];          /* longest weapon range against each target category */
 } WmlKind;
 
