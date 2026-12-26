@@ -395,10 +395,40 @@ uint64_t OnAiOrder(void* queue, void* components, const uint8_t* request, uint64
     return g_ai_order(queue, components, request, flag);
 }
 
+// Mod code is isolated here too: a mission type that crashes is switched off instead of
+// ending the game, and its missions end.
+bool CallMission(int (*fn)(void*, void*), void* mission, void* user, int* answer) {
+    __try {
+        *answer = fn(mission, user);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+bool CallStart(void (*fn)(void*, void*), void* mission, void* user) {
+    __try {
+        fn(mission, user);
+        return true;
+    } __except (EXCEPTION_EXECUTE_HANDLER) {
+        return false;
+    }
+}
+void SwitchOff(size_t type, const char* where) {
+    if (!g_types[type].update) return;
+    g_types[type].update = nullptr;
+    g_api->log(WML_ERROR, "a custom mission type for '%s' crashed in %s and is switched off", g_types[type].host,
+               where);
+}
+
 void RunMission(void* mission, size_t type) {
     for (uint32_t id : UnitsOf(mission)) g_claimed[id & 0x3FFFFFFF] = mission;
     const WmlMissionType& t = g_types[type];
-    if (!t.update(mission, t.user)) {
+    int more = 0;
+    if (t.update && !CallMission(t.update, mission, t.user, &more)) {
+        SwitchOff(type, "update");
+        more = 0;
+    }
+    if (!more) {
         CancelMission(mission, "custom mission finished");
         g_owned.erase(mission);
     }
@@ -414,10 +444,20 @@ bool TryClaim(void* mission) {
     const char* cls = wml::ai::ShortClass(g_api, mission, name, sizeof name);
     for (size_t i = 0; i < g_types.size(); ++i) {
         const WmlMissionType& t = g_types[i];
-        if (!std::strstr(cls, t.host) || (t.claim && !t.claim(mission, t.user))) continue;
+        if (!t.update || !std::strstr(cls, t.host)) continue;
+        int wanted = 1;
+        if (t.claim && !CallMission(t.claim, mission, t.user, &wanted)) {
+            SwitchOff(i, "claim");
+            continue;
+        }
+        if (!wanted) continue;
         g_owned[mission] = {i, Read<uint32_t>(mission, 0x20, 0)};
         for (uint32_t id : UnitsOf(mission)) g_claimed[id & 0x3FFFFFFF] = mission;
-        if (t.start) t.start(mission, t.user);
+        if (t.start && !CallStart(t.start, mission, t.user)) {
+            SwitchOff(i, "start");
+            g_owned.erase(mission);
+            return false;                       // the game runs it after all
+        }
         return true;
     }
     return false;
@@ -583,8 +623,14 @@ int HoldUnits(void* mission, const uint32_t* unit_ids, uint32_t count) {
 void OrderUnits(const uint32_t* unit_ids, uint32_t count, int order, float x, float y, float z) {
     if (!unit_ids || !count || count > 512 || order <= 0 || order >= 50) return;
     std::lock_guard<std::mutex> lock(g_queue_mutex);
-    if (g_orders_ready && g_pending.size() < 256)
+    if (!g_orders_ready) return;
+    if (g_pending.size() < 4096) {
         g_pending.emplace_back(new Orders{{unit_ids, unit_ids + count}, order, {x, y, z}});
+        return;
+    }
+    static bool said = false;
+    if (!said) g_api->log(WML_WARN, "orders: too many at once, some were dropped");
+    said = true;
 }
 
 // ---- where units are ----------------------------------------------------------
